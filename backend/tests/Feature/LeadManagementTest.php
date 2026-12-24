@@ -13,6 +13,7 @@ use Database\Seeders\LeadConfigurationSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 class LeadManagementTest extends TestCase
@@ -86,5 +87,15 @@ class LeadManagementTest extends TestCase
         $this->actingAs($this->admin, 'sanctum')->postJson('/api/v1/leads/import/confirm', ['batch_id'=>$batchId,'duplicate_policy'=>'skip'])->assertOk()->assertJsonPath('data.imported',1);
         $this->assertDatabaseHas('leads', ['organization_id'=>$this->org->id, 'external_lead_id'=>'meta-001', 'normalized_phone'=>'+971500001111']);
         $this->actingAs($this->admin, 'sanctum')->postJson('/api/v1/leads/import/confirm', ['batch_id'=>$batchId])->assertStatus(409);
+    }
+
+    public function test_xlsx_export_is_readable_and_formula_safe(): void
+    {
+        $this->actingAs($this->admin, 'sanctum')->postJson('/api/v1/leads', ['display_name'=>'=Unsafe','email'=>'xlsx@example.test','lead_source_id'=>$this->source->id])->assertCreated();
+        $response = $this->actingAs($this->admin, 'sanctum')->get('/api/v1/leads/export?format=xlsx');
+        $response->assertOk()->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $path = tempnam(sys_get_temp_dir(), 'crm-xlsx-'); file_put_contents($path, $response->streamedContent());
+        $sheet = IOFactory::load($path)->getActiveSheet();
+        $this->assertSame("'=Unsafe", $sheet->getCell('B2')->getValue());
     }
 }

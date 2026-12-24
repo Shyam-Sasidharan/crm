@@ -12,6 +12,8 @@ export const leadsService = {
   async update(id: number, payload: Partial<CreateLeadInput>) { const { data } = await api.patch<ApiResponse<Lead>>(`/leads/${id}`, payload); return data.data; },
   async archive(id: number) { await api.post(`/leads/${id}/archive`); },
   async restore(id: number) { await api.post(`/leads/${id}/restore`); },
+  async bulk(operation: 'assign'|'status'|'priority'|'archive', payload: Record<string, unknown>) { const { data }=await api.post<ApiResponse<{affected:number}>>(`/leads/bulk/${operation}`,payload); return data.data; },
+  async export(params: Record<string, unknown> = {}, format: 'csv'|'xlsx'='csv') { const response=await api.get('/leads/export',{params:{...params,format},responseType:'blob'}); return response.data as Blob; },
   async sources() { const { data } = await api.get<ApiResponse<Array<{ id: number; name: string }>>>('/lead-configuration/sources'); return data.data; },
   async configuration(type: 'sources'|'statuses'|'interests'|'reasons') { const { data } = await api.get<ApiResponse<Array<{ id:number; name:string; description?:string|null; is_active:boolean; sort_order:number; leads_count?:number }>>>(`/lead-configuration/${type}`); return data.data; },
   async createConfiguration(type: string, payload: Record<string, unknown>) { const { data } = await api.post<ApiResponse<unknown>>(`/lead-configuration/${type}`, payload); return data.data; },
