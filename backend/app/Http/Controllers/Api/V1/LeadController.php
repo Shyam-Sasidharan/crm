@@ -60,6 +60,10 @@ class LeadController extends Controller
     {
         /** @var User $actor */ $actor = $request->user(); abort_unless($actor->can('leads.view'), 403); $org = $this->organizationId($actor);
         $base = $this->visible(Lead::query()->whereNull('archived_at'), $actor, $org);
+        if ($request->filled('from')) $base->whereDate('created_at','>=',$request->input('from'));
+        if ($request->filled('to')) $base->whereDate('created_at','<=',$request->input('to'));
+        $recent = (clone $base)->with(['source','status','assignee'])->latest()->limit(10)->get();
+        $staff = (clone $base)->whereNotNull('assigned_to')->select('assigned_to',DB::raw('count(*) as assigned_leads'))->groupBy('assigned_to')->with('assignee')->get();
         return ApiResponse::success(['metrics'=>[
             'total_active'=>(clone $base)->count(),
             'new'=>(clone $base)->whereHas('status', fn($q)=>$q->where('slug','new'))->count(),
@@ -67,7 +71,7 @@ class LeadController extends Controller
             'qualified'=>(clone $base)->whereHas('status', fn($q)=>$q->where('lifecycle_category','qualified'))->count(),
             'unassigned'=>(clone $base)->whereNull('assigned_to')->count(),
             'disqualified'=>(clone $base)->whereHas('status', fn($q)=>$q->where('lifecycle_category','disqualified'))->count(),
-        ], 'by_status'=>(clone $base)->select('lead_status_id', DB::raw('count(*) as total'))->groupBy('lead_status_id')->with('status')->get()], 'Lead dashboard retrieved.');
+        ], 'by_status'=>(clone $base)->select('lead_status_id', DB::raw('count(*) as total'))->groupBy('lead_status_id')->with('status')->get(), 'by_source'=>(clone $base)->select('lead_source_id', DB::raw('count(*) as total'))->groupBy('lead_source_id')->with('source')->get(), 'by_priority'=>(clone $base)->select('priority', DB::raw('count(*) as total'))->groupBy('priority')->get(), 'by_interest'=>(clone $base)->select('interest_level', DB::raw('count(*) as total'))->groupBy('interest_level')->get(), 'recent_leads'=>$recent, 'staff_performance'=>$staff], 'Lead dashboard retrieved.');
     }
 
     public function checkDuplicates(Request $request): JsonResponse

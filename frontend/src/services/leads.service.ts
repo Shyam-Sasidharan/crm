@@ -6,11 +6,14 @@ export interface CreateLeadInput { first_name?: string; last_name?: string; disp
 
 export const leadsService = {
   async list(params: LeadQuery = {}) { const { data } = await api.get<PaginatedResponse<Lead>>('/leads', { params }); return data; },
-  async dashboard() { const { data } = await api.get<ApiResponse<{ metrics: Record<string, number>; by_status: unknown[] }>>('/leads/dashboard/summary'); return data.data; },
+  async dashboard() { const { data } = await api.get<ApiResponse<{ metrics: Record<string, number>; by_status: unknown[]; recent_leads: unknown[]; staff_performance: unknown[] }>>('/leads/dashboard/summary'); return data.data; },
   async get(id: number) { const { data } = await api.get<ApiResponse<Lead>>(`/leads/${id}`); return data.data; },
   async create(payload: CreateLeadInput) { const { data } = await api.post<ApiResponse<Lead>>('/leads', payload); return data.data; },
   async update(id: number, payload: Partial<CreateLeadInput>) { const { data } = await api.patch<ApiResponse<Lead>>(`/leads/${id}`, payload); return data.data; },
   async archive(id: number) { await api.post(`/leads/${id}/archive`); },
   async restore(id: number) { await api.post(`/leads/${id}/restore`); },
   async sources() { const { data } = await api.get<ApiResponse<Array<{ id: number; name: string }>>>('/lead-configuration/sources'); return data.data; },
+  async configuration(type: 'sources'|'statuses'|'interests'|'reasons') { const { data } = await api.get<ApiResponse<Array<{ id:number; name:string; description?:string|null; is_active:boolean; sort_order:number; leads_count?:number }>>>(`/lead-configuration/${type}`); return data.data; },
+  async createConfiguration(type: string, payload: Record<string, unknown>) { const { data } = await api.post<ApiResponse<unknown>>(`/lead-configuration/${type}`, payload); return data.data; },
+  async updateConfiguration(type: string, id: number, payload: Record<string, unknown>) { const { data } = await api.patch<ApiResponse<unknown>>(`/lead-configuration/${type}/${id}`, payload); return data.data; },
 };

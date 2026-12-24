@@ -12,6 +12,7 @@ use App\Support\PermissionRegistry;
 use Database\Seeders\LeadConfigurationSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class LeadManagementTest extends TestCase
@@ -70,5 +71,20 @@ class LeadManagementTest extends TestCase
         $other = User::factory()->create(['organization_id' => $otherOrg->id]);
         $other->assignRole(PermissionRegistry::ORG_ADMIN_ROLE);
         $this->actingAs($other, 'sanctum')->getJson('/api/v1/leads')->assertOk()->assertJsonPath('meta.total', 0);
+    }
+
+    public function test_csv_import_preview_confirm_and_replay_protection(): void
+    {
+        $csv = "full_name,email,phone_number,company_name,lead_source,external_lead_id\nImported Lead,import@example.test,+971 500001111,Imported Co,Manual Entry,meta-001\n";
+        $path = tempnam(sys_get_temp_dir(), 'crm-import-');
+        file_put_contents($path, $csv);
+        $preview = $this->actingAs($this->admin, 'sanctum')->post('/api/v1/leads/import/preview', [
+            'file' => new UploadedFile($path, 'meta.csv', 'text/csv', null, true),
+        ], ['Accept' => 'application/json']);
+        $preview->assertOk()->assertJsonPath('data.valid_rows', 1);
+        $batchId = $preview->json('data.batch_id');
+        $this->actingAs($this->admin, 'sanctum')->postJson('/api/v1/leads/import/confirm', ['batch_id'=>$batchId,'duplicate_policy'=>'skip'])->assertOk()->assertJsonPath('data.imported',1);
+        $this->assertDatabaseHas('leads', ['organization_id'=>$this->org->id, 'external_lead_id'=>'meta-001', 'normalized_phone'=>'+971500001111']);
+        $this->actingAs($this->admin, 'sanctum')->postJson('/api/v1/leads/import/confirm', ['batch_id'=>$batchId])->assertStatus(409);
     }
 }

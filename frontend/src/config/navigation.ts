@@ -36,8 +36,9 @@ export const navigationSections: NavSection[] = [
   {
     title: 'Lead Management',
     items: [
-      { label: 'Lead Dashboard', to: '/leads', icon: UserRoundSearch, permission: 'leads.view' },
+      { label: 'Lead Dashboard', to: '/leads/dashboard', icon: UserRoundSearch, permission: 'leads.view' },
       { label: 'All Leads', to: '/leads', icon: Users, permission: 'leads.view' },
+      { label: 'Lead Configuration', to: '/lead-configuration', icon: Settings, permission: 'leads.configuration' },
     ],
   },
   {

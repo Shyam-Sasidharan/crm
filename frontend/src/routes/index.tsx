@@ -19,6 +19,9 @@ const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'));
 const ProfilePage = lazy(() => import('@/pages/profile/ProfilePage'));
 const LeadsPage = lazy(() => import('@/pages/leads/LeadsPage'));
 const LeadDetailsPage = lazy(() => import('@/pages/leads/LeadDetailsPage'));
+const LeadConfigurationPage = lazy(() => import('@/pages/leads/LeadConfigurationPage'));
+const LeadDashboardPage = lazy(() => import('@/pages/leads/LeadDashboardPage'));
+const LeadFormPage = lazy(() => import('@/pages/leads/LeadFormPage'));
 
 const AccessDeniedPage = lazy(() => import('@/pages/errors/AccessDeniedPage'));
 const NotFoundPage = lazy(() => import('@/pages/errors/NotFoundPage'));
@@ -118,8 +121,20 @@ export const router = createBrowserRouter([
             element: withSuspense(<PermissionRoute permission="leads.view"><LeadsPage /></PermissionRoute>),
           },
           {
+            path: '/leads/dashboard',
+            element: withSuspense(<PermissionRoute permission="leads.view"><LeadDashboardPage /></PermissionRoute>),
+          },
+          {
+            path: '/leads/new',
+            element: withSuspense(<PermissionRoute permission="leads.create"><LeadFormPage /></PermissionRoute>),
+          },
+          {
             path: '/leads/:id',
             element: withSuspense(<PermissionRoute permission="leads.view"><LeadDetailsPage /></PermissionRoute>),
+          },
+          {
+            path: '/lead-configuration',
+            element: withSuspense(<PermissionRoute permission="leads.configuration"><LeadConfigurationPage /></PermissionRoute>),
           },
           { path: '/403', element: withSuspense(<AccessDeniedPage />) },
           { path: '*', element: withSuspense(<NotFoundPage />) },

@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\LeadConfigurationController;
+use App\Http\Controllers\Api\V1\LeadImportController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -119,6 +120,13 @@ Route::prefix('v1')->group(function () {
             Route::get('/reasons', [LeadConfigurationController::class, 'reasons']);
             Route::post('/{type}', [LeadConfigurationController::class, 'store']);
             Route::patch('/{type}/{id}', [LeadConfigurationController::class, 'update']);
+        });
+        Route::prefix('leads/import')->group(function () {
+            Route::get('/template/{format}', [LeadImportController::class, 'template']);
+            Route::post('/preview', [LeadImportController::class, 'preview']);
+            Route::post('/confirm', [LeadImportController::class, 'confirm']);
+            Route::get('/', [LeadImportController::class, 'history']);
+            Route::get('/{batch}/errors', [LeadImportController::class, 'errors']);
         });
     });
 });

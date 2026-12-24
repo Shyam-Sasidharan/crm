@@ -9,6 +9,7 @@ use App\Http\Resources\AuditLogResource;
 use App\Http\Resources\UserResource;
 use App\Models\AuditLog;
 use App\Models\Organization;
+use App\Models\Lead;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\OrganizationContext;
@@ -60,6 +61,13 @@ class DashboardController extends Controller
         }
 
         $activeOrg = $this->orgContext->organization() ?? $actor->organization;
+        $leadMetrics = null;
+        if ($actor->can('leads.view')) {
+            $leadQuery = Lead::query()->whereNull('archived_at');
+            if ($scopedOrgId !== null) $leadQuery->where('organization_id', $scopedOrgId);
+            if (! $actor->can('leads.view_all')) $leadQuery->where(fn ($q) => $q->where('assigned_to', $actor->id)->orWhere('created_by', $actor->id));
+            $leadMetrics = ['total_active' => (clone $leadQuery)->count(), 'new' => (clone $leadQuery)->whereHas('status', fn ($q) => $q->where('slug','new'))->count(), 'unassigned' => (clone $leadQuery)->whereNull('assigned_to')->count(), 'qualified' => (clone $leadQuery)->whereHas('status', fn ($q) => $q->where('lifecycle_category','qualified'))->count()];
+        }
 
         return ApiResponse::success([
             'metrics' => [
@@ -80,6 +88,7 @@ class DashboardController extends Controller
                 'country' => $activeOrg->country,
                 'status' => $activeOrg->status->value,
             ] : null,
+            'lead_metrics' => $leadMetrics,
             'recent_users' => UserResource::collection($recentUsers)->resolve(),
         ], 'Dashboard summary retrieved.');
     }
