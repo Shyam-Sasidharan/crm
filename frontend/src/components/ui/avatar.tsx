@@ -15,11 +15,8 @@ const sizeClasses = {
 };
 
 export function Avatar({ src, name, size = 'md', className, ...props }: AvatarProps) {
-  const [imgError, setImgError] = React.useState(false);
-
-  React.useEffect(() => {
-    setImgError(false);
-  }, [src]);
+  const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
+  const imgError = Boolean(src && failedSrc === src);
 
   return (
     <div
@@ -36,7 +33,7 @@ export function Avatar({ src, name, size = 'md', className, ...props }: AvatarPr
           src={src}
           alt={name}
           className="h-full w-full object-cover"
-          onError={() => setImgError(true)}
+          onError={() => setFailedSrc(src ?? null)}
         />
       ) : (
         <span aria-hidden="true">{getInitials(name)}</span>

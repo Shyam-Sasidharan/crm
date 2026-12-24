@@ -8,6 +8,15 @@ const adminEmail = process.env.E2E_ADMIN_EMAIL;
 const adminPassword = process.env.E2E_ADMIN_PASSWORD;
 
 test.describe('Phase 1 CRM Core Workflows', () => {
+  test.beforeEach(async ({ page }) => {
+    // Keep each workflow unauthenticated unless the test explicitly logs in.
+    await page.context().clearCookies();
+    await page.addInitScript(() => {
+      window.localStorage.clear();
+      window.sessionStorage.clear();
+    });
+  });
+
   test('unauthenticated visitor is redirected to login without horizontal overflow', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveURL(/\/login$/);

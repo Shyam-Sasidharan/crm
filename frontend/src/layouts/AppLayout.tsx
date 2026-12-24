@@ -47,6 +47,8 @@ export function AppLayout() {
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
   React.useEffect(() => {
+    // The mobile drawer is local UI state and must close whenever navigation changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMobileOpen(false);
   }, [location.pathname]);
 
