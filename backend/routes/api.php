@@ -9,6 +9,8 @@ use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\UserController;
+use App\Http\Controllers\Api\V1\LeadController;
+use App\Http\Controllers\Api\V1\LeadConfigurationController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -88,6 +90,35 @@ Route::prefix('v1')->group(function () {
         Route::prefix('audit-logs')->group(function () {
             Route::get('/', [AuditLogController::class, 'index']);
             Route::get('/{auditLog}', [AuditLogController::class, 'show']);
+        });
+
+        Route::prefix('leads')->group(function () {
+            Route::get('/', [LeadController::class, 'index']);
+            Route::post('/', [LeadController::class, 'store']);
+            Route::get('/dashboard/summary', [LeadController::class, 'dashboard']);
+            Route::post('/check-duplicates', [LeadController::class, 'checkDuplicates']);
+            Route::post('/bulk/{operation}', [LeadController::class, 'bulk'])->whereIn('operation', ['assign','status','priority','archive']);
+            Route::get('/export', [LeadController::class, 'export']);
+            Route::get('/{lead}', [LeadController::class, 'show']);
+            Route::patch('/{lead}', [LeadController::class, 'update']);
+            Route::patch('/{lead}/assignment', [LeadController::class, 'assign']);
+            Route::patch('/{lead}/status', [LeadController::class, 'status']);
+            Route::patch('/{lead}/priority', [LeadController::class, 'priority']);
+            Route::patch('/{lead}/qualification', [LeadController::class, 'qualification']);
+            Route::post('/{lead}/archive', [LeadController::class, 'archive']);
+            Route::post('/{lead}/restore', [LeadController::class, 'restore']);
+            Route::get('/{lead}/notes', [LeadController::class, 'notes']);
+            Route::post('/{lead}/notes', [LeadController::class, 'addNote']);
+            Route::post('/{lead}/contact-outcomes', [LeadController::class, 'contactOutcome']);
+            Route::get('/{lead}/history', [LeadController::class, 'history']);
+        });
+        Route::prefix('lead-configuration')->group(function () {
+            Route::get('/sources', [LeadConfigurationController::class, 'sources']);
+            Route::get('/statuses', [LeadConfigurationController::class, 'statuses']);
+            Route::get('/interests', [LeadConfigurationController::class, 'interests']);
+            Route::get('/reasons', [LeadConfigurationController::class, 'reasons']);
+            Route::post('/{type}', [LeadConfigurationController::class, 'store']);
+            Route::patch('/{type}/{id}', [LeadConfigurationController::class, 'update']);
         });
     });
 });

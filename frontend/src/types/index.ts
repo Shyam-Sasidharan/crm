@@ -9,6 +9,26 @@ export interface ApiResponse<T> {
   data: T;
 }
 
+export interface Lead {
+  id: number;
+  lead_number: string;
+  display_name: string;
+  company_name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  city?: string | null;
+  priority: 'low' | 'medium' | 'high' | 'urgent';
+  interest_level: 'cold' | 'warm' | 'hot' | 'unknown';
+  qualification_score?: number | null;
+  lead_source_id: number;
+  lead_status_id: number;
+  source?: { id: number; name: string };
+  status?: { id: number; name: string; color?: string | null };
+  assignee?: { id: number; name: string } | null;
+  created_at: string;
+  last_contacted_at?: string | null;
+}
+
 export interface PaginationMeta {
   current_page: number;
   per_page: number;

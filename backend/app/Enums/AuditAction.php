@@ -35,4 +35,23 @@ enum AuditAction: string
     case SettingsUpdated = 'settings.updated';
     case SettingsLogoUpdated = 'settings.logo_updated';
     case SettingsLogoDeleted = 'settings.logo_deleted';
+
+    case LeadCreated = 'lead.created';
+    case LeadUpdated = 'lead.updated';
+    case LeadAssigned = 'lead.assigned';
+    case LeadStatusChanged = 'lead.status_changed';
+    case LeadPriorityChanged = 'lead.priority_changed';
+    case LeadQualificationChanged = 'lead.qualification_changed';
+    case LeadNoteCreated = 'lead.note_created';
+    case LeadNoteUpdated = 'lead.note_updated';
+    case LeadContactRecorded = 'lead.contact_recorded';
+    case LeadArchived = 'lead.archived';
+    case LeadRestored = 'lead.restored';
+    case LeadDuplicateOverride = 'lead.duplicate_override';
+    case LeadBulkOperation = 'lead.bulk_operation';
+    case LeadImported = 'lead.imported';
+    case LeadExported = 'lead.exported';
+    case LeadSourceUpdated = 'lead_source.updated';
+    case LeadStatusConfigUpdated = 'lead_status.updated';
+    case LeadInterestUpdated = 'lead_interest.updated';
 }

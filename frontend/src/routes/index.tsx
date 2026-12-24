@@ -17,6 +17,8 @@ const RolesPage = lazy(() => import('@/pages/roles/RolesPage'));
 const AuditLogsPage = lazy(() => import('@/pages/audit-logs/AuditLogsPage'));
 const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'));
 const ProfilePage = lazy(() => import('@/pages/profile/ProfilePage'));
+const LeadsPage = lazy(() => import('@/pages/leads/LeadsPage'));
+const LeadDetailsPage = lazy(() => import('@/pages/leads/LeadDetailsPage'));
 
 const AccessDeniedPage = lazy(() => import('@/pages/errors/AccessDeniedPage'));
 const NotFoundPage = lazy(() => import('@/pages/errors/NotFoundPage'));
@@ -110,6 +112,14 @@ export const router = createBrowserRouter([
                 <ProfilePage />
               </PermissionRoute>,
             ),
+          },
+          {
+            path: '/leads',
+            element: withSuspense(<PermissionRoute permission="leads.view"><LeadsPage /></PermissionRoute>),
+          },
+          {
+            path: '/leads/:id',
+            element: withSuspense(<PermissionRoute permission="leads.view"><LeadDetailsPage /></PermissionRoute>),
           },
           { path: '/403', element: withSuspense(<AccessDeniedPage />) },
           { path: '*', element: withSuspense(<NotFoundPage />) },

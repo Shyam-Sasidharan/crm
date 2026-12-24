@@ -1,6 +1,7 @@
 # Development Roadmap (15 Phases)
 
-- **Phase 1 - Foundation & Core System** *(Awaiting manual approval)*: Laravel 12, React 19, MySQL/MariaDB, Sanctum SPA authentication, organization isolation, RBAC, users, invitations, settings, profiles, real dashboard metrics, audit logs, and automated tests. See PHASE_01_REPORT.md for exact verification and remaining requirements.
+- **Phase 1 - Foundation & Core System** *(Approved for Phase 2 implementation; production approval remains separate)*: Laravel 12, React 19, MySQL/MariaDB, Sanctum SPA authentication, organization isolation, RBAC, users, invitations, settings, profiles, real dashboard metrics, audit logs, and automated tests.
+- **Phase 2 - Lead Management** *(Implementation in progress; manual acceptance pending)*: organization-scoped lead capture, search, assignment, qualification, notes, status history, duplicate checks, archive/restore, bulk API operations, CSV export, and initial React lead screens. See `PHASE_02_FINAL_SIGNOFF.md` for verified scope and deferred items.
 - **Phase 2 Ã¢â‚¬â€ Lead Management** *(Not started)*
 - **Phase 3 Ã¢â‚¬â€ Sales Pipeline & Opportunities** *(Not started)*
 - **Phase 4 Ã¢â‚¬â€ Accounts, Contacts & Customer Conversion** *(Not started)*

@@ -87,6 +87,28 @@ final class PermissionRegistry
                     'profile.change_password' => 'Change own password',
                 ],
             ],
+            'leads' => [
+                'label' => 'Lead Management',
+                'description' => 'Capture, qualify, assign, and manage business leads.',
+                'permissions' => [
+                    'leads.view' => 'View leads within the permitted organization scope',
+                    'leads.view_all' => 'View all leads within the organization',
+                    'leads.create' => 'Create leads',
+                    'leads.update' => 'Edit lead details and requirements',
+                    'leads.assign' => 'Assign and reassign leads',
+                    'leads.change_status' => 'Change lead status',
+                    'leads.change_priority' => 'Change lead priority',
+                    'leads.qualify' => 'Update lead qualification',
+                    'leads.notes' => 'Create and edit lead notes',
+                    'leads.contact_outcomes' => 'Record lead contact outcomes',
+                    'leads.archive' => 'Archive and restore leads',
+                    'leads.bulk' => 'Perform bulk lead operations',
+                    'leads.import' => 'Import leads',
+                    'leads.export' => 'Export authorized leads',
+                    'leads.override_duplicates' => 'Override duplicate warnings',
+                    'leads.configuration' => 'Manage lead configuration',
+                ],
+            ],
         ];
     }
 
@@ -134,6 +156,8 @@ final class PermissionRegistry
             'profile.update',
             'profile.change_password',
         ];
+        $leadSales = ['leads.view', 'leads.create', 'leads.update', 'leads.notes', 'leads.contact_outcomes', 'leads.change_priority'];
+        $leadManager = ['leads.view', 'leads.view_all', 'leads.create', 'leads.update', 'leads.assign', 'leads.change_status', 'leads.change_priority', 'leads.qualify', 'leads.notes', 'leads.contact_outcomes', 'leads.archive', 'leads.bulk', 'leads.import', 'leads.export', 'leads.override_duplicates', 'leads.configuration'];
 
         $orgAdminPermissions = array_values(array_diff(
             $all,
@@ -161,13 +185,14 @@ final class PermissionRegistry
                     ...$baseProfile,
                     'users.view',
                     'settings.view',
+                    ...$leadManager,
                 ],
             ],
             [
                 'name' => 'Sales Executive',
                 'scope' => RoleScope::Organization,
                 'description' => 'Standard sales team member access.',
-                'permissions' => $baseProfile,
+                'permissions' => [...$baseProfile, ...$leadSales],
             ],
             [
                 'name' => 'Project Manager',
@@ -191,13 +216,13 @@ final class PermissionRegistry
                 'name' => 'Support Executive',
                 'scope' => RoleScope::Organization,
                 'description' => 'Customer support team access.',
-                'permissions' => $baseProfile,
+                'permissions' => [...$baseProfile, 'leads.view'],
             ],
             [
                 'name' => 'Viewer',
                 'scope' => RoleScope::Organization,
                 'description' => 'Read-only dashboard and personal profile access.',
-                'permissions' => $baseProfile,
+                'permissions' => [...$baseProfile, 'leads.view'],
             ],
         ];
     }

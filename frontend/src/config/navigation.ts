@@ -3,6 +3,7 @@ import {
   Building2,
   ClipboardList,
   LayoutDashboard,
+  UserRoundSearch,
   Settings,
   ShieldCheck,
   UserCircle,
@@ -30,6 +31,13 @@ export const navigationSections: NavSection[] = [
         icon: LayoutDashboard,
         permission: 'dashboard.view',
       },
+    ],
+  },
+  {
+    title: 'Lead Management',
+    items: [
+      { label: 'Lead Dashboard', to: '/leads', icon: UserRoundSearch, permission: 'leads.view' },
+      { label: 'All Leads', to: '/leads', icon: Users, permission: 'leads.view' },
     ],
   },
   {

@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(RolePermissionSeeder::class);
         $this->call(DefaultOrganizationSeeder::class);
+        $this->call(LeadConfigurationSeeder::class);
 
         // Optional local development organization (explicitly opt-in via env)
         if (! app()->environment('production') && config('crm.seed.dev_org')) {
