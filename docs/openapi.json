@@ -1,0 +1,843 @@
+﻿{
+    "openapi":  "3.0.3",
+    "info":  {
+                 "title":  "CRM Phase 1 route catalog",
+                 "description":  "Generated route inventory. Request schemas and detailed responses remain in API_DOCUMENTATION.md; this is not a complete client-generation contract.",
+                 "version":  "1.0.0"
+             },
+    "servers":  [
+                    {
+                        "url":  "http://localhost:8000"
+                    }
+                ],
+    "paths":  {
+                  "/api/v1/audit-logs":  {
+                                             "get":  {
+                                                         "summary":  "AuditLogController@index",
+                                                         "responses":  {
+                                                                           "401":  {
+                                                                                       "description":  "Unauthenticated"
+                                                                                   },
+                                                                           "403":  {
+                                                                                       "description":  "Forbidden"
+                                                                                   },
+                                                                           "422":  {
+                                                                                       "description":  "Validation failed"
+                                                                                   },
+                                                                           "200":  {
+                                                                                       "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                   }
+                                                                       }
+                                                     }
+                                         },
+                  "/api/v1/audit-logs/{auditLog}":  {
+                                                        "get":  {
+                                                                    "summary":  "AuditLogController@show",
+                                                                    "responses":  {
+                                                                                      "401":  {
+                                                                                                  "description":  "Unauthenticated"
+                                                                                              },
+                                                                                      "403":  {
+                                                                                                  "description":  "Forbidden"
+                                                                                              },
+                                                                                      "422":  {
+                                                                                                  "description":  "Validation failed"
+                                                                                              },
+                                                                                      "200":  {
+                                                                                                  "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                              }
+                                                                                  },
+                                                                    "parameters":  [
+                                                                                       {
+                                                                                           "name":  "auditLog",
+                                                                                           "in":  "path",
+                                                                                           "schema":  {
+                                                                                                          "type":  "string"
+                                                                                                      },
+                                                                                           "required":  true
+                                                                                       }
+                                                                                   ]
+                                                                }
+                                                    },
+                  "/api/v1/auth/accept-invitation":  {
+                                                         "post":  {
+                                                                      "summary":  "AuthController@acceptInvitation",
+                                                                      "responses":  {
+                                                                                        "401":  {
+                                                                                                    "description":  "Unauthenticated"
+                                                                                                },
+                                                                                        "403":  {
+                                                                                                    "description":  "Forbidden"
+                                                                                                },
+                                                                                        "422":  {
+                                                                                                    "description":  "Validation failed"
+                                                                                                },
+                                                                                        "200":  {
+                                                                                                    "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                                }
+                                                                                    }
+                                                                  }
+                                                     },
+                  "/api/v1/auth/change-password":  {
+                                                       "post":  {
+                                                                    "summary":  "AuthController@changePassword",
+                                                                    "responses":  {
+                                                                                      "401":  {
+                                                                                                  "description":  "Unauthenticated"
+                                                                                              },
+                                                                                      "403":  {
+                                                                                                  "description":  "Forbidden"
+                                                                                              },
+                                                                                      "422":  {
+                                                                                                  "description":  "Validation failed"
+                                                                                              },
+                                                                                      "200":  {
+                                                                                                  "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                              }
+                                                                                  }
+                                                                }
+                                                   },
+                  "/api/v1/auth/email/verification-notification":  {
+                                                                       "post":  {
+                                                                                    "summary":  "AuthController@sendVerificationNotification",
+                                                                                    "responses":  {
+                                                                                                      "401":  {
+                                                                                                                  "description":  "Unauthenticated"
+                                                                                                              },
+                                                                                                      "403":  {
+                                                                                                                  "description":  "Forbidden"
+                                                                                                              },
+                                                                                                      "422":  {
+                                                                                                                  "description":  "Validation failed"
+                                                                                                              },
+                                                                                                      "200":  {
+                                                                                                                  "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                                              }
+                                                                                                  }
+                                                                                }
+                                                                   },
+                  "/api/v1/auth/forgot-password":  {
+                                                       "post":  {
+                                                                    "summary":  "AuthController@forgotPassword",
+                                                                    "responses":  {
+                                                                                      "401":  {
+                                                                                                  "description":  "Unauthenticated"
+                                                                                              },
+                                                                                      "403":  {
+                                                                                                  "description":  "Forbidden"
+                                                                                              },
+                                                                                      "422":  {
+                                                                                                  "description":  "Validation failed"
+                                                                                              },
+                                                                                      "200":  {
+                                                                                                  "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                              }
+                                                                                  }
+                                                                }
+                                                   },
+                  "/api/v1/auth/login":  {
+                                             "post":  {
+                                                          "summary":  "AuthController@login",
+                                                          "responses":  {
+                                                                            "401":  {
+                                                                                        "description":  "Unauthenticated"
+                                                                                    },
+                                                                            "403":  {
+                                                                                        "description":  "Forbidden"
+                                                                                    },
+                                                                            "422":  {
+                                                                                        "description":  "Validation failed"
+                                                                                    },
+                                                                            "200":  {
+                                                                                        "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                    }
+                                                                        }
+                                                      }
+                                         },
+                  "/api/v1/auth/logout":  {
+                                              "post":  {
+                                                           "summary":  "AuthController@logout",
+                                                           "responses":  {
+                                                                             "401":  {
+                                                                                         "description":  "Unauthenticated"
+                                                                                     },
+                                                                             "403":  {
+                                                                                         "description":  "Forbidden"
+                                                                                     },
+                                                                             "422":  {
+                                                                                         "description":  "Validation failed"
+                                                                                     },
+                                                                             "200":  {
+                                                                                         "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                     }
+                                                                         }
+                                                       }
+                                          },
+                  "/api/v1/auth/me":  {
+                                          "get":  {
+                                                      "summary":  "AuthController@me",
+                                                      "responses":  {
+                                                                        "401":  {
+                                                                                    "description":  "Unauthenticated"
+                                                                                },
+                                                                        "403":  {
+                                                                                    "description":  "Forbidden"
+                                                                                },
+                                                                        "422":  {
+                                                                                    "description":  "Validation failed"
+                                                                                },
+                                                                        "200":  {
+                                                                                    "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                }
+                                                                    }
+                                                  }
+                                      },
+                  "/api/v1/auth/reset-password":  {
+                                                      "post":  {
+                                                                   "summary":  "AuthController@resetPassword",
+                                                                   "responses":  {
+                                                                                     "401":  {
+                                                                                                 "description":  "Unauthenticated"
+                                                                                             },
+                                                                                     "403":  {
+                                                                                                 "description":  "Forbidden"
+                                                                                             },
+                                                                                     "422":  {
+                                                                                                 "description":  "Validation failed"
+                                                                                             },
+                                                                                     "200":  {
+                                                                                                 "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                             }
+                                                                                 }
+                                                               }
+                                                  },
+                  "/api/v1/auth/verify-email/{id}/{hash}":  {
+                                                                "get":  {
+                                                                            "summary":  "AuthController@verifyEmail",
+                                                                            "responses":  {
+                                                                                              "401":  {
+                                                                                                          "description":  "Unauthenticated"
+                                                                                                      },
+                                                                                              "403":  {
+                                                                                                          "description":  "Forbidden"
+                                                                                                      },
+                                                                                              "422":  {
+                                                                                                          "description":  "Validation failed"
+                                                                                                      },
+                                                                                              "200":  {
+                                                                                                          "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                                      }
+                                                                                          },
+                                                                            "parameters":  [
+                                                                                               {
+                                                                                                   "name":  "id",
+                                                                                                   "in":  "path",
+                                                                                                   "schema":  {
+                                                                                                                  "type":  "string"
+                                                                                                              },
+                                                                                                   "required":  true
+                                                                                               },
+                                                                                               {
+                                                                                                   "name":  "hash",
+                                                                                                   "in":  "path",
+                                                                                                   "schema":  {
+                                                                                                                  "type":  "string"
+                                                                                                              },
+                                                                                                   "required":  true
+                                                                                               }
+                                                                                           ]
+                                                                        }
+                                                            },
+                  "/api/v1/dashboard/recent-activity":  {
+                                                            "get":  {
+                                                                        "summary":  "DashboardController@recentActivity",
+                                                                        "responses":  {
+                                                                                          "401":  {
+                                                                                                      "description":  "Unauthenticated"
+                                                                                                  },
+                                                                                          "403":  {
+                                                                                                      "description":  "Forbidden"
+                                                                                                  },
+                                                                                          "422":  {
+                                                                                                      "description":  "Validation failed"
+                                                                                                  },
+                                                                                          "200":  {
+                                                                                                      "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                                  }
+                                                                                      }
+                                                                    }
+                                                        },
+                  "/api/v1/dashboard/summary":  {
+                                                    "get":  {
+                                                                "summary":  "DashboardController@summary",
+                                                                "responses":  {
+                                                                                  "401":  {
+                                                                                              "description":  "Unauthenticated"
+                                                                                          },
+                                                                                  "403":  {
+                                                                                              "description":  "Forbidden"
+                                                                                          },
+                                                                                  "422":  {
+                                                                                              "description":  "Validation failed"
+                                                                                          },
+                                                                                  "200":  {
+                                                                                              "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                          }
+                                                                              }
+                                                            }
+                                                },
+                  "/api/v1/organizations":  {
+                                                "get":  {
+                                                            "summary":  "OrganizationController@index",
+                                                            "responses":  {
+                                                                              "401":  {
+                                                                                          "description":  "Unauthenticated"
+                                                                                      },
+                                                                              "403":  {
+                                                                                          "description":  "Forbidden"
+                                                                                      },
+                                                                              "422":  {
+                                                                                          "description":  "Validation failed"
+                                                                                      },
+                                                                              "200":  {
+                                                                                          "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                      }
+                                                                          }
+                                                        },
+                                                "post":  {
+                                                             "summary":  "OrganizationController@store",
+                                                             "responses":  {
+                                                                               "401":  {
+                                                                                           "description":  "Unauthenticated"
+                                                                                       },
+                                                                               "403":  {
+                                                                                           "description":  "Forbidden"
+                                                                                       },
+                                                                               "422":  {
+                                                                                           "description":  "Validation failed"
+                                                                                       },
+                                                                               "200":  {
+                                                                                           "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                       }
+                                                                           }
+                                                         }
+                                            },
+                  "/api/v1/organizations/{organization}":  {
+                                                               "get":  {
+                                                                           "summary":  "OrganizationController@show",
+                                                                           "responses":  {
+                                                                                             "401":  {
+                                                                                                         "description":  "Unauthenticated"
+                                                                                                     },
+                                                                                             "403":  {
+                                                                                                         "description":  "Forbidden"
+                                                                                                     },
+                                                                                             "422":  {
+                                                                                                         "description":  "Validation failed"
+                                                                                                     },
+                                                                                             "200":  {
+                                                                                                         "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                                     }
+                                                                                         },
+                                                                           "parameters":  [
+                                                                                              {
+                                                                                                  "name":  "organization",
+                                                                                                  "in":  "path",
+                                                                                                  "schema":  {
+                                                                                                                 "type":  "string"
+                                                                                                             },
+                                                                                                  "required":  true
+                                                                                              }
+                                                                                          ]
+                                                                       },
+                                                               "patch":  {
+                                                                             "summary":  "OrganizationController@update",
+                                                                             "responses":  {
+                                                                                               "401":  {
+                                                                                                           "description":  "Unauthenticated"
+                                                                                                       },
+                                                                                               "403":  {
+                                                                                                           "description":  "Forbidden"
+                                                                                                       },
+                                                                                               "422":  {
+                                                                                                           "description":  "Validation failed"
+                                                                                                       },
+                                                                                               "200":  {
+                                                                                                           "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                                       }
+                                                                                           },
+                                                                             "parameters":  [
+                                                                                                {
+                                                                                                    "name":  "organization",
+                                                                                                    "in":  "path",
+                                                                                                    "schema":  {
+                                                                                                                   "type":  "string"
+                                                                                                               },
+                                                                                                    "required":  true
+                                                                                                }
+                                                                                            ]
+                                                                         }
+                                                           },
+                  "/api/v1/organizations/{organization}/status":  {
+                                                                      "patch":  {
+                                                                                    "summary":  "OrganizationController@updateStatus",
+                                                                                    "responses":  {
+                                                                                                      "401":  {
+                                                                                                                  "description":  "Unauthenticated"
+                                                                                                              },
+                                                                                                      "403":  {
+                                                                                                                  "description":  "Forbidden"
+                                                                                                              },
+                                                                                                      "422":  {
+                                                                                                                  "description":  "Validation failed"
+                                                                                                              },
+                                                                                                      "200":  {
+                                                                                                                  "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                                              }
+                                                                                                  },
+                                                                                    "parameters":  [
+                                                                                                       {
+                                                                                                           "name":  "organization",
+                                                                                                           "in":  "path",
+                                                                                                           "schema":  {
+                                                                                                                          "type":  "string"
+                                                                                                                      },
+                                                                                                           "required":  true
+                                                                                                       }
+                                                                                                   ]
+                                                                                }
+                                                                  },
+                  "/api/v1/permissions":  {
+                                              "get":  {
+                                                          "summary":  "PermissionController@index",
+                                                          "responses":  {
+                                                                            "401":  {
+                                                                                        "description":  "Unauthenticated"
+                                                                                    },
+                                                                            "403":  {
+                                                                                        "description":  "Forbidden"
+                                                                                    },
+                                                                            "422":  {
+                                                                                        "description":  "Validation failed"
+                                                                                    },
+                                                                            "200":  {
+                                                                                        "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                    }
+                                                                        }
+                                                      }
+                                          },
+                  "/api/v1/profile":  {
+                                          "get":  {
+                                                      "summary":  "ProfileController@show",
+                                                      "responses":  {
+                                                                        "401":  {
+                                                                                    "description":  "Unauthenticated"
+                                                                                },
+                                                                        "403":  {
+                                                                                    "description":  "Forbidden"
+                                                                                },
+                                                                        "422":  {
+                                                                                    "description":  "Validation failed"
+                                                                                },
+                                                                        "200":  {
+                                                                                    "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                }
+                                                                    }
+                                                  },
+                                          "patch":  {
+                                                        "summary":  "ProfileController@update",
+                                                        "responses":  {
+                                                                          "401":  {
+                                                                                      "description":  "Unauthenticated"
+                                                                                  },
+                                                                          "403":  {
+                                                                                      "description":  "Forbidden"
+                                                                                  },
+                                                                          "422":  {
+                                                                                      "description":  "Validation failed"
+                                                                                  },
+                                                                          "200":  {
+                                                                                      "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                  }
+                                                                      }
+                                                    }
+                                      },
+                  "/api/v1/profile/avatar":  {
+                                                 "post":  {
+                                                              "summary":  "ProfileController@uploadAvatar",
+                                                              "responses":  {
+                                                                                "401":  {
+                                                                                            "description":  "Unauthenticated"
+                                                                                        },
+                                                                                "403":  {
+                                                                                            "description":  "Forbidden"
+                                                                                        },
+                                                                                "422":  {
+                                                                                            "description":  "Validation failed"
+                                                                                        },
+                                                                                "200":  {
+                                                                                            "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                        }
+                                                                            }
+                                                          },
+                                                 "delete":  {
+                                                                "summary":  "ProfileController@deleteAvatar",
+                                                                "responses":  {
+                                                                                  "401":  {
+                                                                                              "description":  "Unauthenticated"
+                                                                                          },
+                                                                                  "403":  {
+                                                                                              "description":  "Forbidden"
+                                                                                          },
+                                                                                  "422":  {
+                                                                                              "description":  "Validation failed"
+                                                                                          },
+                                                                                  "200":  {
+                                                                                              "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                          }
+                                                                              }
+                                                            }
+                                             },
+                  "/api/v1/roles":  {
+                                        "get":  {
+                                                    "summary":  "RoleController@index",
+                                                    "responses":  {
+                                                                      "401":  {
+                                                                                  "description":  "Unauthenticated"
+                                                                              },
+                                                                      "403":  {
+                                                                                  "description":  "Forbidden"
+                                                                              },
+                                                                      "422":  {
+                                                                                  "description":  "Validation failed"
+                                                                              },
+                                                                      "200":  {
+                                                                                  "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                              }
+                                                                  }
+                                                },
+                                        "post":  {
+                                                     "summary":  "RoleController@store",
+                                                     "responses":  {
+                                                                       "401":  {
+                                                                                   "description":  "Unauthenticated"
+                                                                               },
+                                                                       "403":  {
+                                                                                   "description":  "Forbidden"
+                                                                               },
+                                                                       "422":  {
+                                                                                   "description":  "Validation failed"
+                                                                               },
+                                                                       "200":  {
+                                                                                   "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                               }
+                                                                   }
+                                                 }
+                                    },
+                  "/api/v1/roles/{role}":  {
+                                               "get":  {
+                                                           "summary":  "RoleController@show",
+                                                           "responses":  {
+                                                                             "401":  {
+                                                                                         "description":  "Unauthenticated"
+                                                                                     },
+                                                                             "403":  {
+                                                                                         "description":  "Forbidden"
+                                                                                     },
+                                                                             "422":  {
+                                                                                         "description":  "Validation failed"
+                                                                                     },
+                                                                             "200":  {
+                                                                                         "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                     }
+                                                                         },
+                                                           "parameters":  [
+                                                                              {
+                                                                                  "name":  "role",
+                                                                                  "in":  "path",
+                                                                                  "schema":  {
+                                                                                                 "type":  "string"
+                                                                                             },
+                                                                                  "required":  true
+                                                                              }
+                                                                          ]
+                                                       },
+                                               "patch":  {
+                                                             "summary":  "RoleController@update",
+                                                             "responses":  {
+                                                                               "401":  {
+                                                                                           "description":  "Unauthenticated"
+                                                                                       },
+                                                                               "403":  {
+                                                                                           "description":  "Forbidden"
+                                                                                       },
+                                                                               "422":  {
+                                                                                           "description":  "Validation failed"
+                                                                                       },
+                                                                               "200":  {
+                                                                                           "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                       }
+                                                                           },
+                                                             "parameters":  [
+                                                                                {
+                                                                                    "name":  "role",
+                                                                                    "in":  "path",
+                                                                                    "schema":  {
+                                                                                                   "type":  "string"
+                                                                                               },
+                                                                                    "required":  true
+                                                                                }
+                                                                            ]
+                                                         },
+                                               "delete":  {
+                                                              "summary":  "RoleController@destroy",
+                                                              "responses":  {
+                                                                                "401":  {
+                                                                                            "description":  "Unauthenticated"
+                                                                                        },
+                                                                                "403":  {
+                                                                                            "description":  "Forbidden"
+                                                                                        },
+                                                                                "422":  {
+                                                                                            "description":  "Validation failed"
+                                                                                        },
+                                                                                "200":  {
+                                                                                            "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                        }
+                                                                            },
+                                                              "parameters":  [
+                                                                                 {
+                                                                                     "name":  "role",
+                                                                                     "in":  "path",
+                                                                                     "schema":  {
+                                                                                                    "type":  "string"
+                                                                                                },
+                                                                                     "required":  true
+                                                                                 }
+                                                                             ]
+                                                          }
+                                           },
+                  "/api/v1/settings":  {
+                                           "get":  {
+                                                       "summary":  "SettingsController@show",
+                                                       "responses":  {
+                                                                         "401":  {
+                                                                                     "description":  "Unauthenticated"
+                                                                                 },
+                                                                         "403":  {
+                                                                                     "description":  "Forbidden"
+                                                                                 },
+                                                                         "422":  {
+                                                                                     "description":  "Validation failed"
+                                                                                 },
+                                                                         "200":  {
+                                                                                     "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                 }
+                                                                     }
+                                                   },
+                                           "patch":  {
+                                                         "summary":  "SettingsController@update",
+                                                         "responses":  {
+                                                                           "401":  {
+                                                                                       "description":  "Unauthenticated"
+                                                                                   },
+                                                                           "403":  {
+                                                                                       "description":  "Forbidden"
+                                                                                   },
+                                                                           "422":  {
+                                                                                       "description":  "Validation failed"
+                                                                                   },
+                                                                           "200":  {
+                                                                                       "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                   }
+                                                                       }
+                                                     }
+                                       },
+                  "/api/v1/settings/logo":  {
+                                                "post":  {
+                                                             "summary":  "SettingsController@uploadLogo",
+                                                             "responses":  {
+                                                                               "401":  {
+                                                                                           "description":  "Unauthenticated"
+                                                                                       },
+                                                                               "403":  {
+                                                                                           "description":  "Forbidden"
+                                                                                       },
+                                                                               "422":  {
+                                                                                           "description":  "Validation failed"
+                                                                                       },
+                                                                               "200":  {
+                                                                                           "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                       }
+                                                                           }
+                                                         },
+                                                "delete":  {
+                                                               "summary":  "SettingsController@deleteLogo",
+                                                               "responses":  {
+                                                                                 "401":  {
+                                                                                             "description":  "Unauthenticated"
+                                                                                         },
+                                                                                 "403":  {
+                                                                                             "description":  "Forbidden"
+                                                                                         },
+                                                                                 "422":  {
+                                                                                             "description":  "Validation failed"
+                                                                                         },
+                                                                                 "200":  {
+                                                                                             "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                         }
+                                                                             }
+                                                           }
+                                            },
+                  "/api/v1/users":  {
+                                        "get":  {
+                                                    "summary":  "UserController@index",
+                                                    "responses":  {
+                                                                      "401":  {
+                                                                                  "description":  "Unauthenticated"
+                                                                              },
+                                                                      "403":  {
+                                                                                  "description":  "Forbidden"
+                                                                              },
+                                                                      "422":  {
+                                                                                  "description":  "Validation failed"
+                                                                              },
+                                                                      "200":  {
+                                                                                  "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                              }
+                                                                  }
+                                                },
+                                        "post":  {
+                                                     "summary":  "UserController@store",
+                                                     "responses":  {
+                                                                       "401":  {
+                                                                                   "description":  "Unauthenticated"
+                                                                               },
+                                                                       "403":  {
+                                                                                   "description":  "Forbidden"
+                                                                               },
+                                                                       "422":  {
+                                                                                   "description":  "Validation failed"
+                                                                               },
+                                                                       "200":  {
+                                                                                   "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                               }
+                                                                   }
+                                                 }
+                                    },
+                  "/api/v1/users/{user}":  {
+                                               "get":  {
+                                                           "summary":  "UserController@show",
+                                                           "responses":  {
+                                                                             "401":  {
+                                                                                         "description":  "Unauthenticated"
+                                                                                     },
+                                                                             "403":  {
+                                                                                         "description":  "Forbidden"
+                                                                                     },
+                                                                             "422":  {
+                                                                                         "description":  "Validation failed"
+                                                                                     },
+                                                                             "200":  {
+                                                                                         "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                     }
+                                                                         },
+                                                           "parameters":  [
+                                                                              {
+                                                                                  "name":  "user",
+                                                                                  "in":  "path",
+                                                                                  "schema":  {
+                                                                                                 "type":  "string"
+                                                                                             },
+                                                                                  "required":  true
+                                                                              }
+                                                                          ]
+                                                       },
+                                               "patch":  {
+                                                             "summary":  "UserController@update",
+                                                             "responses":  {
+                                                                               "401":  {
+                                                                                           "description":  "Unauthenticated"
+                                                                                       },
+                                                                               "403":  {
+                                                                                           "description":  "Forbidden"
+                                                                                       },
+                                                                               "422":  {
+                                                                                           "description":  "Validation failed"
+                                                                                       },
+                                                                               "200":  {
+                                                                                           "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                       }
+                                                                           },
+                                                             "parameters":  [
+                                                                                {
+                                                                                    "name":  "user",
+                                                                                    "in":  "path",
+                                                                                    "schema":  {
+                                                                                                   "type":  "string"
+                                                                                               },
+                                                                                    "required":  true
+                                                                                }
+                                                                            ]
+                                                         }
+                                           },
+                  "/api/v1/users/{user}/resend-invitation":  {
+                                                                 "post":  {
+                                                                              "summary":  "UserController@resendInvitation",
+                                                                              "responses":  {
+                                                                                                "401":  {
+                                                                                                            "description":  "Unauthenticated"
+                                                                                                        },
+                                                                                                "403":  {
+                                                                                                            "description":  "Forbidden"
+                                                                                                        },
+                                                                                                "422":  {
+                                                                                                            "description":  "Validation failed"
+                                                                                                        },
+                                                                                                "200":  {
+                                                                                                            "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                                        }
+                                                                                            },
+                                                                              "parameters":  [
+                                                                                                 {
+                                                                                                     "name":  "user",
+                                                                                                     "in":  "path",
+                                                                                                     "schema":  {
+                                                                                                                    "type":  "string"
+                                                                                                                },
+                                                                                                     "required":  true
+                                                                                                 }
+                                                                                             ]
+                                                                          }
+                                                             },
+                  "/api/v1/users/{user}/status":  {
+                                                      "patch":  {
+                                                                    "summary":  "UserController@updateStatus",
+                                                                    "responses":  {
+                                                                                      "401":  {
+                                                                                                  "description":  "Unauthenticated"
+                                                                                              },
+                                                                                      "403":  {
+                                                                                                  "description":  "Forbidden"
+                                                                                              },
+                                                                                      "422":  {
+                                                                                                  "description":  "Validation failed"
+                                                                                              },
+                                                                                      "200":  {
+                                                                                                  "description":  "Successful operation; see API_DOCUMENTATION.md for response envelopes."
+                                                                                              }
+                                                                                  },
+                                                                    "parameters":  [
+                                                                                       {
+                                                                                           "name":  "user",
+                                                                                           "in":  "path",
+                                                                                           "schema":  {
+                                                                                                          "type":  "string"
+                                                                                                      },
+                                                                                           "required":  true
+                                                                                       }
+                                                                                   ]
+                                                                }
+                                                  }
+              }
+}
