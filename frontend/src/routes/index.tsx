@@ -22,6 +22,7 @@ const LeadDetailsPage = lazy(() => import('@/pages/leads/LeadDetailsPage'));
 const LeadConfigurationPage = lazy(() => import('@/pages/leads/LeadConfigurationPage'));
 const LeadDashboardPage = lazy(() => import('@/pages/leads/LeadDashboardPage'));
 const LeadFormPage = lazy(() => import('@/pages/leads/LeadFormPage'));
+const LeadImportPage = lazy(() => import('@/pages/leads/LeadImportPage'));
 
 const AccessDeniedPage = lazy(() => import('@/pages/errors/AccessDeniedPage'));
 const NotFoundPage = lazy(() => import('@/pages/errors/NotFoundPage'));
@@ -127,6 +128,10 @@ export const router = createBrowserRouter([
           {
             path: '/leads/new',
             element: withSuspense(<PermissionRoute permission="leads.create"><LeadFormPage /></PermissionRoute>),
+          },
+          {
+            path: '/leads/import',
+            element: withSuspense(<PermissionRoute permission="leads.import"><LeadImportPage /></PermissionRoute>),
           },
           {
             path: '/leads/:id',

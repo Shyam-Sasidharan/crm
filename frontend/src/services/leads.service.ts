@@ -16,4 +16,6 @@ export const leadsService = {
   async configuration(type: 'sources'|'statuses'|'interests'|'reasons') { const { data } = await api.get<ApiResponse<Array<{ id:number; name:string; description?:string|null; is_active:boolean; sort_order:number; leads_count?:number }>>>(`/lead-configuration/${type}`); return data.data; },
   async createConfiguration(type: string, payload: Record<string, unknown>) { const { data } = await api.post<ApiResponse<unknown>>(`/lead-configuration/${type}`, payload); return data.data; },
   async updateConfiguration(type: string, id: number, payload: Record<string, unknown>) { const { data } = await api.patch<ApiResponse<unknown>>(`/lead-configuration/${type}/${id}`, payload); return data.data; },
+  async importPreview(file: File) { const body=new FormData(); body.append('file',file); const { data }=await api.post<ApiResponse<{batch_id:number;headers:string[];mapping:Record<string,string>;sample:unknown[];total_rows:number;valid_rows:number;invalid_rows:number;possible_duplicates:number}>>('/leads/import/preview',body); return data.data; },
+  async importConfirm(batch_id:number, duplicate_policy:'skip'|'update'|'create') { const { data }=await api.post<ApiResponse<Record<string,number>>>('/leads/import/confirm',{batch_id,duplicate_policy}); return data.data; },
 };

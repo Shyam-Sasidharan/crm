@@ -1,0 +1,8 @@
+import { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { leadsService } from '@/services/leads.service';
+import { PageHeader } from '@/components/common/PageHeader';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+
+export default function LeadImportPage(){const [file,setFile]=useState<File|null>(null);const [preview,setPreview]=useState<Awaited<ReturnType<typeof leadsService.importPreview>>|null>(null);const previewMutation=useMutation({mutationFn:()=>leadsService.importPreview(file!),onSuccess:setPreview});const confirm=useMutation({mutationFn:()=>leadsService.importConfirm(preview!.batch_id,'skip'),onSuccess:result=>setPreview({...preview!,sample:[result]})});return <div className="space-y-5"><PageHeader title="Import leads" description="Preview and explicitly confirm CSV or XLSX imports." /><Card><CardHeader><CardTitle>Upload file</CardTitle></CardHeader><CardContent className="space-y-4"><input type="file" accept=".csv,.txt,.xlsx" onChange={e=>setFile(e.target.files?.[0]??null)} /><Button disabled={!file||previewMutation.isPending} onClick={()=>previewMutation.mutate()}>Preview file</Button>{preview&&<div className="space-y-3 rounded-md border p-4 text-sm"><p>{preview.total_rows} rows · {preview.valid_rows} valid · {preview.invalid_rows} invalid · {preview.possible_duplicates} possible duplicates</p><p className="font-medium">Sample preview</p><pre className="max-h-48 overflow-auto rounded bg-muted p-3">{JSON.stringify(preview.sample,null,2)}</pre><Button disabled={confirm.isPending} onClick={()=>confirm.mutate()}>Confirm import (skip duplicates)</Button></div>}</CardContent></Card></div>}
