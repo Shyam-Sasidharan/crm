@@ -17,12 +17,12 @@ const RolesPage = lazy(() => import('@/pages/roles/RolesPage'));
 const AuditLogsPage = lazy(() => import('@/pages/audit-logs/AuditLogsPage'));
 const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'));
 const ProfilePage = lazy(() => import('@/pages/profile/ProfilePage'));
-const LeadsPage = lazy(() => import('@/pages/leads/LeadsPage'));
-const LeadDetailsPage = lazy(() => import('@/pages/leads/LeadDetailsPage'));
+const LeadsPage = lazy(() => import('@/pages/leads/LeadsAdvancedPage'));
+const LeadDetailsActionsPage = lazy(() => import('@/pages/leads/LeadDetailsActionsPage'));
 const LeadConfigurationPage = lazy(() => import('@/pages/leads/LeadConfigurationPage'));
 const LeadDashboardPage = lazy(() => import('@/pages/leads/LeadDashboardPage'));
 const LeadFormPage = lazy(() => import('@/pages/leads/LeadFormPage'));
-const LeadImportPage = lazy(() => import('@/pages/leads/LeadImportPage'));
+const LeadImportPage = lazy(() => import('@/pages/leads/LeadImportMappingPage'));
 
 const AccessDeniedPage = lazy(() => import('@/pages/errors/AccessDeniedPage'));
 const NotFoundPage = lazy(() => import('@/pages/errors/NotFoundPage'));
@@ -135,7 +135,7 @@ export const router = createBrowserRouter([
           },
           {
             path: '/leads/:id',
-            element: withSuspense(<PermissionRoute permission="leads.view"><LeadDetailsPage /></PermissionRoute>),
+            element: withSuspense(<PermissionRoute permission="leads.view"><LeadDetailsActionsPage /></PermissionRoute>),
           },
           {
             path: '/lead-configuration',

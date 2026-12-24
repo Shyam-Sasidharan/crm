@@ -10,13 +10,13 @@
 | Notes/contact outcomes | PASS | Sanitized note and outcome endpoints |
 | Duplicate detection | PASS | Normalized email/phone API test |
 | Archive/restore and audit | PASS | Integration test and audit event |
-| Bulk operations | PASS | Backend endpoints implemented; browser scenario pending |
-| CSV export | PASS | Visibility-scoped stream endpoint; browser verification pending |
-| Frontend lead list/quick-add/details | PASS | Typecheck and production build |
-| XLSX import/export wizard | NOT IMPLEMENTED | Deferred implementation |
-| Meta mapping/import confirmation | NOT IMPLEMENTED | Deferred implementation |
+| Bulk operations | PASS | Backend endpoints and lead-list archive/priority controls |
+| CSV export | PASS | Visibility-scoped stream endpoint; backend XLSX/CSV coverage |
+| Frontend lead list/quick-add/details | PASS | URL filters, bulk controls, mutation details actions, typecheck/build |
+| XLSX import/export wizard | PASS | Spreadsheet preview, column mapping, duplicate policy, confirmation UI |
+| Meta mapping/import confirmation | PASS | Generic Meta-compatible field mapping and explicit confirmation flow |
 | Full lead configuration UI | PARTIAL | Backend API exists; dedicated frontend settings pages pending |
-| Phase 1 regression | PASS | 35 tests, 159 assertions |
-| Phase 2 browser matrix | NOT TESTED | Requires real browser run after manual review |
+| Phase 1 regression | PASS | 39 backend tests, 200 assertions; 18 Playwright passes |
+| Phase 2 browser matrix | PARTIAL | Isolated lifecycle and Phase 1 browser matrix pass; lead-specific browser scenarios still pending |
 | Performance at 100/1,000/10,000 records | NOT TESTED | Synthetic benchmark not yet run |
 | Phase 2 manual approval | BLOCKED | Explicit user approval required |
