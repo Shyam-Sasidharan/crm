@@ -1,7 +1,7 @@
 import { api } from '@/lib/api';
 import type { ApiResponse, Lead, PaginatedResponse } from '@/types';
 
-export interface LeadQuery { page?: number; per_page?: number; search?: string; archived?: boolean; priority?: string; lead_status_id?: number; lead_source_id?: number; assigned_to?: number; unassigned?: boolean; }
+export interface LeadQuery { page?: number; per_page?: number; search?: string; archived?: boolean; priority?: string; lead_status_id?: number; lead_source_id?: number; assigned_to?: number; unassigned?: boolean; interest_level?: string; interest_id?: number; country_code?: string; state?: string; city?: string; created_from?: string; created_to?: string; contacted_from?: string; contacted_to?: string; budget_min?: number; budget_max?: number; budget_currency?: string; sort?: string; direction?: 'asc'|'desc'; }
 export interface CreateLeadInput { first_name?: string; last_name?: string; display_name?: string; company_name?: string; email?: string; phone?: string; lead_source_id: number; lead_status_id?: number; priority?: string; interest_level?: string; requirement_summary?: string; initial_note?: string; }
 
 export const leadsService = {
@@ -23,6 +23,7 @@ export const leadsService = {
   async export(params: Record<string, unknown> = {}, format: 'csv'|'xlsx'='csv') { const response=await api.get('/leads/export',{params:{...params,format},responseType:'blob'}); return response.data as Blob; },
   async sources() { const { data } = await api.get<ApiResponse<Array<{ id: number; name: string }>>>('/lead-configuration/sources'); return data.data; },
   async statuses() { const { data } = await api.get<ApiResponse<Array<{ id: number; name: string; color?: string | null }>>>('/lead-configuration/statuses'); return data.data; },
+  async interests() { const { data } = await api.get<ApiResponse<Array<{ id: number; name: string }>>>('/lead-configuration/interests'); return data.data; },
   async configuration(type: 'sources'|'statuses'|'interests'|'reasons') { const { data } = await api.get<ApiResponse<Array<{ id:number; name:string; description?:string|null; color?:string|null; lifecycle_category?:string|null; is_active:boolean; is_default?:boolean; sort_order:number; leads_count?:number }>>>(`/lead-configuration/${type}`); return data.data; },
   async createConfiguration(type: string, payload: Record<string, unknown>) { const { data } = await api.post<ApiResponse<unknown>>(`/lead-configuration/${type}`, payload); return data.data; },
   async updateConfiguration(type: string, id: number, payload: Record<string, unknown>) { const { data } = await api.patch<ApiResponse<unknown>>(`/lead-configuration/${type}/${id}`, payload); return data.data; },

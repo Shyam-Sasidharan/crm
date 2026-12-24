@@ -46,7 +46,7 @@ This file is the single source of context for understanding the current CRM impl
 - Lead dashboard, lead list, full lead creation form, details page, import wizard, and configuration pages.
 - Details mutations: assignment, status, priority, qualification, requirements, notes, contact outcome, archive.
 - URL-synchronized lead filters and browser-refresh persistence.
-- Filters currently implemented in the UI: search, priority, status, source, archived/active.
+- Filters currently implemented in the UI: search, priority, status, source, assignee, unassigned, interest level, interest, country, state, city, created date range, budget range, budget currency, archived/active, sorting, and page size.
 - Bulk controls: assignment, status, priority, archive, CSV export, XLSX export, selected count, clear selection, select current page.
 - Spreadsheet column mapping and duplicate-policy confirmation.
 - Configuration editing for names, descriptions, colors, lifecycle category, display order, activation, and system-item protection.
@@ -82,8 +82,8 @@ fc7fe98 Implement and verify Phase 1 CRM foundation
 
 | Check | Result |
 |---|---:|
-| Laravel backend suite | 39 passed, 200 assertions |
-| Lead-specific backend tests | 4 passed, 28 assertions |
+| Laravel backend suite | 40 passed, 205 assertions |
+| Lead-specific backend tests | 5 passed, 33 assertions |
 | Frontend Vitest | 10 passed |
 | TypeScript | Passed |
 | ESLint | 0 errors; 23 non-blocking framework warnings |
@@ -93,6 +93,8 @@ fc7fe98 Implement and verify Phase 1 CRM foundation
 | Playwright baseline matrix | 24 passed, 0 skipped, 0 failed |
 | Playwright viewports | 360, 390, 768, 1024, 1440, 1920px |
 | Dedicated Phase 2 lead workflow | 1 passed |
+| Latest browser run | 31 passed, 5 intentional accessibility-project skips, 0 failed |
+| Axe accessibility scan | Executed; findings recorded, remediation still required |
 
 The dedicated lead browser workflow covers real login, lead creation, qualification, note creation, URL search filtering, row selection, and bulk archive.
 
@@ -130,9 +132,8 @@ The dedicated lead browser workflow covers real login, lead creation, qualificat
 ### Still not complete or not formally tested
 
 - Synthetic performance benchmarks at 100, 1,000, and 10,000 records.
-- Formal axe-core accessibility scans.
-- Some advanced filters requested by the original specification are not yet exposed in the UI: assigned executive, unassigned, interest, country/state/city, date ranges, budget ranges, and budget currency.
-- Full browser coverage for every one of the 36 requested Phase 2 scenarios has not been implemented; only the baseline matrix and a focused lead workflow are automated.
+- Accessibility remediation for the serious axe findings recorded in `evidence/phase2/axe-serious-findings.json`.
+- Full browser coverage for every one of the 36 requested Phase 2 scenarios has not been implemented; the baseline matrix, focused lead workflow, and reference-viewport accessibility scan are automated.
 - Live Meta synchronization is intentionally out of scope. Only generic Meta-compatible mapping is implemented.
 - Manual user acceptance and production approval remain pending.
 

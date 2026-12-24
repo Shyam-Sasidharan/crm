@@ -98,4 +98,20 @@ class LeadManagementTest extends TestCase
         $sheet = IOFactory::load($path)->getActiveSheet();
         $this->assertSame("'=Unsafe", $sheet->getCell('B2')->getValue());
     }
+
+    public function test_advanced_filters_are_combined_and_organization_scoped(): void
+    {
+        $this->actingAs($this->admin, 'sanctum')->postJson('/api/v1/leads', [
+            'display_name' => 'Filtered Lead', 'email' => 'filtered@example.test', 'lead_source_id' => $this->source->id,
+            'country_code' => 'IN', 'state' => 'Karnataka', 'city' => 'Bengaluru', 'interest_level' => 'hot',
+            'estimated_budget_min' => 100, 'estimated_budget_max' => 500, 'budget_currency' => 'INR',
+        ])->assertCreated();
+        $this->actingAs($this->admin, 'sanctum')->postJson('/api/v1/leads', [
+            'display_name' => 'Other Lead', 'email' => 'other@example.test', 'lead_source_id' => $this->source->id,
+            'country_code' => 'AE', 'state' => 'Dubai', 'city' => 'Dubai', 'interest_level' => 'cold',
+            'estimated_budget_min' => 100, 'estimated_budget_max' => 500, 'budget_currency' => 'AED',
+        ])->assertCreated();
+        $this->actingAs($this->admin, 'sanctum')->getJson('/api/v1/leads?country_code=IN&state=Karnataka&city=Bengaluru&interest_level=hot&budget_currency=INR&budget_min=200&budget_max=400')
+            ->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.display_name', 'Filtered Lead');
+    }
 }

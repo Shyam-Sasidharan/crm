@@ -1,0 +1,82 @@
+[
+  {
+    "route": "/",
+    "id": "aria-prohibited-attr",
+    "help": "Elements must only use permitted ARIA attributes"
+  },
+  {
+    "route": "/",
+    "id": "color-contrast",
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+  },
+  {
+    "route": "/",
+    "id": "label-content-name-mismatch",
+    "help": "Elements must have their visible text as part of their accessible name"
+  },
+  {
+    "route": "/leads",
+    "id": "color-contrast",
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+  },
+  {
+    "route": "/leads",
+    "id": "label-content-name-mismatch",
+    "help": "Elements must have their visible text as part of their accessible name"
+  },
+  {
+    "route": "/leads/new",
+    "id": "color-contrast",
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+  },
+  {
+    "route": "/leads/new",
+    "id": "label-content-name-mismatch",
+    "help": "Elements must have their visible text as part of their accessible name"
+  },
+  {
+    "route": "/leads/new",
+    "id": "label",
+    "help": "Form elements must have labels"
+  },
+  {
+    "route": "/leads/new",
+    "id": "select-name",
+    "help": "Select element must have an accessible name"
+  },
+  {
+    "route": "/leads/dashboard",
+    "id": "color-contrast",
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+  },
+  {
+    "route": "/leads/dashboard",
+    "id": "label-content-name-mismatch",
+    "help": "Elements must have their visible text as part of their accessible name"
+  },
+  {
+    "route": "/lead-configuration",
+    "id": "color-contrast",
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+  },
+  {
+    "route": "/lead-configuration",
+    "id": "label-content-name-mismatch",
+    "help": "Elements must have their visible text as part of their accessible name"
+  },
+  {
+    "route": "/leads/import",
+    "id": "color-contrast",
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+  },
+  {
+    "route": "/leads/import",
+    "id": "label-content-name-mismatch",
+    "help": "Elements must have their visible text as part of their accessible name"
+  },
+  {
+    "route": "/leads/import",
+    "id": "label",
+    "help": "Form elements must have labels"
+  }
+]

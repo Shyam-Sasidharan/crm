@@ -49,10 +49,17 @@ class LeadController extends Controller
         $query = $this->visible(Lead::query()->with(['source','status','assignee','interests']), $actor, $org);
         if ($request->boolean('archived')) $query->whereNotNull('archived_at'); else $query->whereNull('archived_at');
         if ($search = trim((string) $request->input('search'))) $query->where(fn (Builder $q) => $q->where('lead_number','like',"%$search%")->orWhere('display_name','like',"%$search%")->orWhere('company_name','like',"%$search%")->orWhere('email','like',"%$search%")->orWhere('phone','like',"%$search%")->orWhere('city','like',"%$search%")->orWhere('external_lead_id','like',"%$search%"));
-        foreach (['lead_source_id','lead_status_id','priority','interest_level','assigned_to','country_code'] as $field) if ($request->filled($field)) $query->where($field, $request->input($field));
+        foreach (['lead_source_id','lead_status_id','priority','interest_level','assigned_to','country_code','state','city','budget_currency'] as $field) if ($request->filled($field)) $query->where($field, $request->input($field));
+        if ($request->filled('interest_id')) $query->whereHas('interests', fn (Builder $q) => $q->whereKey($request->input('interest_id'))->where('organization_id', $org));
         if ($request->boolean('unassigned')) $query->whereNull('assigned_to');
         if ($request->filled('from')) $query->whereDate('created_at','>=',$request->input('from'));
         if ($request->filled('to')) $query->whereDate('created_at','<=',$request->input('to'));
+        if ($request->filled('created_from')) $query->whereDate('created_at','>=',$request->input('created_from'));
+        if ($request->filled('created_to')) $query->whereDate('created_at','<=',$request->input('created_to'));
+        if ($request->filled('contacted_from')) $query->whereDate('last_contacted_at','>=',$request->input('contacted_from'));
+        if ($request->filled('contacted_to')) $query->whereDate('last_contacted_at','<=',$request->input('contacted_to'));
+        if ($request->filled('budget_min')) $query->where('estimated_budget_max','>=',$request->input('budget_min'));
+        if ($request->filled('budget_max')) $query->where('estimated_budget_min','<=',$request->input('budget_max'));
         $sort = in_array($request->input('sort'), ['created_at','display_name','priority','lead_number','last_contacted_at'], true) ? $request->input('sort') : 'created_at';
         $page = $query->orderBy($sort, $request->input('direction') === 'asc' ? 'asc' : 'desc')->paginate(min(max((int) $request->input('per_page', 20), 1), 100));
         return ApiResponse::paginated($page, $page->items(), 'Leads retrieved successfully.');
