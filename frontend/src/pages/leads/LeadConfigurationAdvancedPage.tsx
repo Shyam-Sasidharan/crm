@@ -1,0 +1,23 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Plus, Pencil } from 'lucide-react';
+import { leadsService } from '@/services/leads.service';
+import { PageHeader } from '@/components/common/PageHeader';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+
+const tabs = [{ key: 'sources', label: 'Sources' }, { key: 'statuses', label: 'Statuses' }, { key: 'interests', label: 'Interests' }, { key: 'reasons', label: 'Disqualification reasons' }] as const;
+type Tab = typeof tabs[number]['key'];
+type FormState = { name: string; description: string; color: string; lifecycle_category: string; sort_order: string };
+const empty: FormState = { name: '', description: '', color: '#2563eb', lifecycle_category: 'open', sort_order: '0' };
+
+export default function LeadConfigurationAdvancedPage() {
+  const [type, setType] = useState<Tab>('sources'); const [form, setForm] = useState<FormState>(empty); const [editing, setEditing] = useState<number | null>(null); const client = useQueryClient();
+  const query = useQuery({ queryKey: ['lead-config', type], queryFn: () => leadsService.configuration(type) });
+  const save = useMutation({ mutationFn: () => editing ? leadsService.updateConfiguration(type, editing, { ...form, sort_order: Number(form.sort_order) }) : leadsService.createConfiguration(type, { ...form, sort_order: Number(form.sort_order) }), onSuccess: () => { setForm(empty); setEditing(null); client.invalidateQueries({ queryKey: ['lead-config', type] }); } });
+  const toggle = useMutation({ mutationFn: (item: { id: number; is_active: boolean }) => leadsService.updateConfiguration(type, item.id, { is_active: !item.is_active }), onSuccess: () => client.invalidateQueries({ queryKey: ['lead-config', type] }) });
+  const beginEdit = (item: NonNullable<typeof query.data>[number]) => { setEditing(item.id); setForm({ name: item.name, description: item.description ?? '', color: item.color ?? '#2563eb', lifecycle_category: item.lifecycle_category ?? 'open', sort_order: String(item.sort_order) }); };
+  return <div className="space-y-5"><PageHeader title="Lead configuration" description="Manage organization-scoped lead taxonomy with safe system-item protection." /><div className="flex flex-wrap gap-2">{tabs.map(tab => <Button key={tab.key} variant={type === tab.key ? 'default' : 'outline'} onClick={() => { setType(tab.key); setEditing(null); setForm(empty); }}>{tab.label}</Button>)}</div><Card><CardContent className="space-y-4 p-5"><div className="grid gap-3 sm:grid-cols-2"><Input aria-label="Configuration name" placeholder="Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /><Input aria-label="Display order" type="number" min="0" placeholder="Display order" value={form.sort_order} onChange={e => setForm({ ...form, sort_order: e.target.value })} /><Textarea aria-label="Description" placeholder="Description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /><div className="flex gap-2"><Input aria-label="Color" type="color" value={form.color} onChange={e => setForm({ ...form, color: e.target.value })} /><select aria-label="Lifecycle category" className="h-10 flex-1 rounded-md border border-border bg-background px-3 text-sm" value={form.lifecycle_category} onChange={e => setForm({ ...form, lifecycle_category: e.target.value })}>{['new', 'open', 'qualified', 'on_hold', 'disqualified'].map(value => <option key={value}>{value}</option>)}</select></div></div><div className="flex gap-2"><Button disabled={!form.name.trim() || save.isPending} onClick={() => save.mutate()}><Plus className="mr-2 h-4 w-4" />{editing ? 'Save changes' : 'Add item'}</Button>{editing && <Button variant="outline" onClick={() => { setEditing(null); setForm(empty); }}>Cancel</Button>}</div><div className="divide-y">{query.data?.map(item => <div key={item.id} className="flex items-center justify-between gap-3 py-3"><div><p className="font-medium">{item.name} {item.is_default && <span className="text-xs text-muted-foreground">(default)</span>}</p><p className="text-xs text-muted-foreground">{item.leads_count ?? 0} leads · order {item.sort_order}{item.description ? ` · ${item.description}` : ''}</p></div><div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => beginEdit(item)}><Pencil className="mr-1 h-3 w-3" />Edit</Button><Button size="sm" variant="outline" onClick={() => toggle.mutate(item)}>{item.is_active ? 'Deactivate' : 'Activate'}</Button></div></div>)}</div></CardContent></Card></div>;
+}

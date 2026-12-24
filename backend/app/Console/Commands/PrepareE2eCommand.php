@@ -7,6 +7,7 @@ use App\Enums\UserStatus;
 use App\Models\User;
 use App\Support\PermissionRegistry;
 use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\LeadConfigurationSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -23,6 +24,7 @@ class PrepareE2eCommand extends Command
             return self::FAILURE;
         }
         $this->call('db:seed', ['--class' => RolePermissionSeeder::class]);
+        $this->call('db:seed', ['--class' => LeadConfigurationSeeder::class]);
         $suffix = Str::lower(Str::random(12));
         $password = Str::random(32).'Aa1';
         $org = app(CreateOrganizationAction::class)->execute(['name' => 'Browser Test '.$suffix]);

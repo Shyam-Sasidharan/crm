@@ -19,7 +19,7 @@ const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'));
 const ProfilePage = lazy(() => import('@/pages/profile/ProfilePage'));
 const LeadsPage = lazy(() => import('@/pages/leads/LeadsAdvancedPage'));
 const LeadDetailsActionsPage = lazy(() => import('@/pages/leads/LeadDetailsActionsPage'));
-const LeadConfigurationPage = lazy(() => import('@/pages/leads/LeadConfigurationPage'));
+const LeadConfigurationPage = lazy(() => import('@/pages/leads/LeadConfigurationAdvancedPage'));
 const LeadDashboardPage = lazy(() => import('@/pages/leads/LeadDashboardPage'));
 const LeadFormPage = lazy(() => import('@/pages/leads/LeadFormPage'));
 const LeadImportPage = lazy(() => import('@/pages/leads/LeadImportMappingPage'));
