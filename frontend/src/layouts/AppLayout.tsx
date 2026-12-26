@@ -92,7 +92,7 @@ export function AppLayout() {
       {visibleSections.map((section, idx) => (
         <div key={section.title ?? `section-${idx}`} className="space-y-1">
           {section.title && (!collapsed || isMobile) && (
-            <p className="animate-fade-in whitespace-nowrap px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className={cn('whitespace-nowrap px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground', !isMobile && 'animate-fade-in')}>
               {section.title}
             </p>
           )}
@@ -116,7 +116,7 @@ export function AppLayout() {
                 }
               >
                 <Icon className="h-4 w-4 shrink-0 transition-[scale] motion-safe:group-hover:scale-110" aria-hidden="true" />
-                {(!collapsed || isMobile) && <span className="animate-fade-in truncate">{item.label}</span>}
+                {(!collapsed || isMobile) && <span className={cn('truncate', !isMobile && 'animate-fade-in')}>{item.label}</span>}
               </NavLink>
             );
           })}
