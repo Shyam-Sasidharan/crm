@@ -49,7 +49,9 @@ In backend run `php artisan serve --host=localhost --port=8000`. In frontend, co
 
 ## Mail
 
-Configure MAIL_MAILER=smtp, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS, and MAIL_FROM_NAME privately. Local mail defaults to the log mailer; do not use that transport for production secrets. Invitations and resets need a working delivery service. Automated tests use a private test mailbox or array mailer and do not prove external delivery.
+Open Settings, Email / SMTP as a Super Admin and enter the mail server there. Saved settings replace the MAIL_* values. Set FRONTEND_URL to an address that invited people can reach. See EMAIL_DELIVERY.md.
+
+Alternatively, configure MAIL_MAILER=smtp, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS, and MAIL_FROM_NAME privately. Local mail defaults to the log mailer; do not use that transport for production secrets. Invitations and resets need a working delivery service. Automated tests use a private test mailbox or array mailer and do not prove external delivery.
 
 ## Tests
 

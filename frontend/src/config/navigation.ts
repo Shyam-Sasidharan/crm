@@ -2,12 +2,18 @@ import type { LucideIcon } from 'lucide-react';
 import {
   Building2,
   ClipboardList,
+  Mail,
   LayoutDashboard,
   UserRoundSearch,
   Settings,
   ShieldCheck,
   UserCircle,
   Users,
+  UserCheck,
+  UserMinus,
+  Archive,
+  Upload,
+  SlidersHorizontal,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -15,6 +21,7 @@ export interface NavItem {
   to: string;
   icon: LucideIcon;
   permission?: string;
+  superAdminOnly?: boolean;
 }
 
 export interface NavSection {
@@ -38,8 +45,11 @@ export const navigationSections: NavSection[] = [
     items: [
       { label: 'Lead Dashboard', to: '/leads/dashboard', icon: UserRoundSearch, permission: 'leads.view' },
       { label: 'All Leads', to: '/leads', icon: Users, permission: 'leads.view' },
-      { label: 'Lead Configuration', to: '/lead-configuration', icon: Settings, permission: 'leads.configuration' },
-      { label: 'Import Leads', to: '/leads/import', icon: ClipboardList, permission: 'leads.import' },
+      { label: 'My Leads', to: '/leads/mine', icon: UserCheck, permission: 'leads.view' },
+      { label: 'Unassigned Leads', to: '/leads/unassigned', icon: UserMinus, permission: 'leads.view_all' },
+      { label: 'Archived Leads', to: '/leads/archived', icon: Archive, permission: 'leads.archive' },
+      { label: 'Import Leads', to: '/leads/import', icon: Upload, permission: 'leads.import' },
+      { label: 'Lead Configuration', to: '/lead-configuration', icon: SlidersHorizontal, permission: 'leads.configuration' },
     ],
   },
   {
@@ -79,6 +89,12 @@ export const navigationSections: NavSection[] = [
         to: '/settings',
         icon: Settings,
         permission: 'settings.view',
+      },
+      {
+        label: 'Email / SMTP',
+        to: '/settings/email',
+        icon: Mail,
+        superAdminOnly: true,
       },
       {
         label: 'My Profile',

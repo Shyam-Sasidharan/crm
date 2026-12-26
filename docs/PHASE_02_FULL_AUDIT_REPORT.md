@@ -1,25 +1,13 @@
 # Phase 2 full audit report
 
-## Current result
+**Result, 26 December 2026:** engineering work is ready for the owner's manual acceptance. Owner approval is pending. Production is not approved. Phase 3 has not started.
 
-The Phase 2 core lead-management increment is functional and regression-safe, but Phase 2 is **not complete or ready for manual acceptance**.
+The earlier reports described Phase 2 as nearly complete. A check of the running system found that several required functions failed or were missing, one of them a critical security defect. They were repaired in this pass: see the [defect log](PHASE_02_BUG_FIX_REPORT.md).
 
-Implemented and verified: organization-scoped schema, configuration seeders/APIs, lead CRUD, search/pagination, duplicate checks, assignment and status history, qualification, notes, contact outcomes, archive/restore, bulk backend operations, CSV export endpoint, CSV import preview/confirm, import history/error tables, lead list/details/quick-add/frontend dashboard/configuration screens, permissions, audit events, and organization isolation.
-
-Not yet verified: synthetic performance benchmarks. Formal axe scanning is now executed, with serious findings documented and accessibility status remaining partial. Live Meta synchronization is intentionally out of scope; generic Meta-compatible mapping is implemented. CSV/XLSX import/export backend support and browser-tested mapping/confirmation UI now exist.
-
-## Evidence
-
-- Phase 1 + Phase 2 backend suite: 40 tests / 205 assertions; lead suite has 5 tests / 33 assertions.
-- Frontend Vitest: 10 tests passed.
-- TypeScript check and production build pass after the latest lead pages.
-- PhpSpreadsheet 2.4.8 installed for CSV/XLSX parsing and template generation; Composer audit reports no advisories.
-- Playwright browser binaries are installed. The isolated lifecycle workflow passes after the Vite API-base configuration fix; details are in `PHASE_02_BROWSER_AUTH_ROOT_CAUSE.md`.
-- Latest browser suite: 31 passed / 5 intentional accessibility-project skips / 0 failed across 360, 390, 768, 1024, 1440, and 1920px projects. The baseline 24-test matrix remains green.
-- Dedicated Phase 2 lead browser workflow: 1 passed; synthetic screenshots saved under `docs/evidence/phase2/`.
-- ESLint is installed and configured. `npm run lint` completes with zero errors (23 non-blocking warnings remain for Fast Refresh/React Compiler guidance).
-- Primary `crm` database received only additive migrations and configuration seeders; no synthetic leads were inserted.
-
-## Boundary
-
-No Phase 3 work was started. No production approval or Phase 2 sign-off is claimed.
+- [Requirement matrix](PHASE_02_REQUIREMENT_MATRIX.md): 57 of 58 applicable requirements verified. The screen reader check by a person is open.
+- [Test report](PHASE_02_TEST_REPORT.md)
+- [Performance report](PHASE_02_PERFORMANCE_REPORT.md)
+- [Accessibility report](PHASE_02_ACCESSIBILITY_REPORT.md)
+- [Security report](PHASE_02_SECURITY_REPORT.md)
+- [Manual acceptance checklist](PHASE_02_MANUAL_TEST_GUIDE.md)
+- [Sign-off](PHASE_02_FINAL_SIGNOFF.md)

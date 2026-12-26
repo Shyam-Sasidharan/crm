@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { rolesService } from '@/services/roles.service';
+import { rolesService, type RoleInput } from '@/services/roles.service';
+import { organizationsService } from '@/services/organizations.service';
 import { useAuth } from '@/hooks/useAuth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { ErrorState } from '@/components/common/ErrorState';
@@ -13,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -23,11 +25,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import type { Role } from '@/types';
+import type { PermissionItem, Role } from '@/types';
 import { getApiErrorMessage } from '@/utils/errors';
+
+const SUPER_ADMIN_ROLE = 'Super Admin';
+const isSuperAdminRole = (role: Role | null) => Boolean(role?.is_system && role.name === SUPER_ADMIN_ROLE);
+const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((item) => b.includes(item));
 
 export default function RolesPage() {
   const { user, hasPermission } = useAuth();
+  const isSuperAdmin = Boolean(user?.is_super_admin);
+  const canAssignPermissions = hasPermission('permissions.assign');
   const qc = useQueryClient();
 
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -36,6 +44,7 @@ export default function RolesPage() {
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [organizationId, setOrganizationId] = useState('');
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -50,20 +59,30 @@ export default function RolesPage() {
     enabled: hasPermission('permissions.view') || hasPermission('roles.view'),
   });
 
+  const orgsQuery = useQuery({
+    queryKey: ['organizations', 'select'],
+    queryFn: () => organizationsService.list({ per_page: 100 }),
+    enabled: isSuperAdmin,
+  });
+
   const saveMutation = useMutation({
     mutationFn: () => {
-      const payload = {
-        name: name.trim(),
-        description: description.trim() || null,
-        permissions: selectedPermissions,
-      };
-      return editingRole
-        ? rolesService.update(editingRole.id, {
-            ...(editingRole.is_system ? {} : { name: payload.name }),
-            description: payload.description,
-            permissions: payload.permissions,
-          })
-        : rolesService.create(payload);
+      const nextName = name.trim();
+      const nextDescription = description.trim() || null;
+      if (!editingRole) {
+        return rolesService.create({
+          name: nextName,
+          description: nextDescription,
+          permissions: canAssignPermissions ? selectedPermissions : [],
+          ...(isSuperAdmin ? { organization_id: organizationId ? Number(organizationId) : null } : {}),
+        });
+      }
+      // Send only what changed: resending untouched permissions trips the protection on administrator roles.
+      const changes: Partial<RoleInput> = {};
+      if (!editingRole.is_system && nextName !== editingRole.name) changes.name = nextName;
+      if (nextDescription !== (editingRole.description ?? null)) changes.description = nextDescription;
+      if (!sameSet(selectedPermissions, editingRole.permissions ?? [])) changes.permissions = selectedPermissions;
+      return Object.keys(changes).length > 0 ? rolesService.update(editingRole.id, changes) : Promise.resolve(editingRole);
     },
     onSuccess: () => {
       toast.success(editingRole ? 'Role updated successfully.' : 'Role created successfully.');
@@ -93,6 +112,7 @@ export default function RolesPage() {
     setEditingRole(null);
     setName('');
     setDescription('');
+    setOrganizationId(user?.organization_id ? String(user.organization_id) : '');
     setSelectedPermissions(['dashboard.view', 'profile.view', 'profile.update', 'profile.change_password']);
     setFormError(null);
     setDialogOpen(true);
@@ -111,6 +131,14 @@ export default function RolesPage() {
     setSelectedPermissions((prev) =>
       prev.includes(perm) ? prev.filter((p) => p !== perm) : [...prev, perm],
     );
+  };
+
+  /** Why a permission cannot be switched for the role in the dialog, or null when it can. */
+  const lockReason = (perm: PermissionItem): string | null => {
+    if (isSuperAdminRole(editingRole)) return null; // Explained once, above the list.
+    if (editingRole?.locked_permissions?.includes(perm.name)) return 'Always on for this role';
+    if (perm.platform_only) return 'Super Admin only';
+    return null;
   };
 
   const toggleGroup = (groupPerms: string[], allSelected: boolean) => {
@@ -132,13 +160,13 @@ export default function RolesPage() {
   };
 
   const canEditRole = (role: Role) => {
-    if (user?.is_super_admin) return true;
-    return !role.is_system && hasPermission('roles.update');
+    if (isSuperAdmin) return true;
+    return !role.is_system && role.organization_id === user?.organization_id && hasPermission('roles.update');
   };
 
   const canDeleteRole = (role: Role) => {
     if (role.is_system) return false;
-    return hasPermission('roles.delete');
+    return hasPermission('roles.delete') && (isSuperAdmin || role.organization_id === user?.organization_id);
   };
 
   return (
@@ -188,6 +216,9 @@ export default function RolesPage() {
                 <CardDescription className="pt-1">
                   {role.description ?? 'Custom workspace role.'}
                 </CardDescription>
+                {isSuperAdmin && !role.is_system && (
+                  <p className="text-xs text-muted-foreground">{role.organization?.name ?? 'All organizations'}</p>
+                )}
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -263,16 +294,43 @@ export default function RolesPage() {
               </FormField>
             </div>
 
+            {!editingRole && isSuperAdmin && (
+              <FormField label="Organization" htmlFor="role-org">
+                <Select id="role-org" value={organizationId} onChange={(e) => setOrganizationId(e.target.value)}>
+                  <option value="">All organizations</option>
+                  {(orgsQuery.data?.data ?? []).map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.name}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+            )}
+
             <div className="space-y-3">
               <h4 className="text-sm font-semibold text-foreground">Permissions</h4>
+              {isSuperAdminRole(editingRole) ? (
+                <p className="text-sm text-muted-foreground">
+                  Super Admin always has every permission, including those of new modules. You can edit the description only.
+                </p>
+              ) : (
+                isSuperAdmin && editingRole && editingRole.organization_id === null && (
+                  <p className="text-sm text-muted-foreground">
+                    This role is shared. Changes apply to its users in every organization.
+                  </p>
+                )
+              )}
               {permissionsQuery.isLoading ? (
                 <Skeleton className="h-40 w-full" />
               ) : (
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   {(permissionsQuery.data ?? []).map((group) => {
-                    const readOnly = Boolean(editingRole && !canEditRole(editingRole));
+                    const readOnly =
+                      !canAssignPermissions || isSuperAdminRole(editingRole) || Boolean(editingRole && !canEditRole(editingRole));
                     const groupNames = group.permissions.map((p) => p.name);
-                    const allChecked = groupNames.length > 0 && groupNames.every((p) => selectedPermissions.includes(p));
+                    // Only these follow the module checkbox. Locked and platform-only permissions keep their value.
+                    const switchable = group.permissions.filter((p) => !lockReason(p)).map((p) => p.name);
+                    const allChecked = (switchable.length > 0 ? switchable : groupNames).every((p) => selectedPermissions.includes(p));
                     const someChecked = groupNames.some((p) => selectedPermissions.includes(p));
 
                     return (
@@ -281,8 +339,8 @@ export default function RolesPage() {
                           <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-foreground">
                             <Checkbox
                               checked={allChecked ? true : someChecked ? 'indeterminate' : false}
-                              disabled={readOnly}
-                              onCheckedChange={() => toggleGroup(groupNames, allChecked)}
+                              disabled={readOnly || switchable.length === 0}
+                              onCheckedChange={() => toggleGroup(switchable, allChecked)}
                             />
                             {group.label}
                           </label>
@@ -299,7 +357,7 @@ export default function RolesPage() {
                               <Checkbox
                                 className="mt-0.5"
                                 checked={selectedPermissions.includes(perm.name)}
-                                disabled={readOnly}
+                                disabled={readOnly || lockReason(perm) !== null}
                                 onCheckedChange={() => togglePermission(perm.name)}
                               />
                               <span className="leading-snug">
@@ -307,6 +365,9 @@ export default function RolesPage() {
                                 <span className="block font-mono text-[10px] text-muted-foreground">
                                   {perm.name}
                                 </span>
+                                {lockReason(perm) && (
+                                  <span className="block text-[11px] text-muted-foreground">{lockReason(perm)}</span>
+                                )}
                               </span>
                             </label>
                           ))}

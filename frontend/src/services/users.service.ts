@@ -32,6 +32,17 @@ export interface UpdateUserInput {
   roles?: string[];
 }
 
+export interface EmailedUser {
+  message: string;
+  /** False when an email belonged to the action but did not leave the CRM. */
+  delivered: boolean;
+}
+
+const emailed = ({ message, data }: ApiResponse<User>): EmailedUser => ({
+  message,
+  delivered: !data.last_email || data.last_email.status === 'accepted',
+});
+
 export const usersService = {
   async list(params: UserQuery = {}): Promise<PaginatedResponse<User>> {
     const { data } = await api.get<PaginatedResponse<User>>('/users', { params });
@@ -43,14 +54,14 @@ export const usersService = {
     return data.data;
   },
 
-  async create(payload: CreateUserInput): Promise<User> {
+  async create(payload: CreateUserInput): Promise<EmailedUser> {
     const { data } = await api.post<ApiResponse<User>>('/users', payload);
-    return data.data;
+    return emailed(data);
   },
 
-  async update(id: number, payload: UpdateUserInput): Promise<User> {
+  async update(id: number, payload: UpdateUserInput): Promise<EmailedUser> {
     const { data } = await api.patch<ApiResponse<User>>(`/users/${id}`, payload);
-    return data.data;
+    return emailed(data);
   },
 
   async updateStatus(id: number, status: 'active' | 'inactive'): Promise<User> {
@@ -58,8 +69,18 @@ export const usersService = {
     return data.data;
   },
 
-  async resendInvitation(id: number): Promise<string> {
+  async resendInvitation(id: number): Promise<EmailedUser> {
     const { data } = await api.post<ApiResponse<User>>(`/users/${id}/resend-invitation`);
+    return emailed(data);
+  },
+
+  async resendVerification(id: number): Promise<EmailedUser> {
+    const { data } = await api.post<ApiResponse<User>>(`/users/${id}/resend-verification`);
+    return emailed(data);
+  },
+
+  async revokeInvitation(id: number): Promise<string> {
+    const { data } = await api.post<ApiResponse<User>>(`/users/${id}/revoke-invitation`);
     return data.message;
   },
 };

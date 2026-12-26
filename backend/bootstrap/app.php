@@ -21,6 +21,7 @@ use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -119,6 +120,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
             if (config('app.debug') && ! app()->environment('production')) {
                 return null;
+            }
+
+            // abort(403, ...) and similar keep their own status and message.
+            if ($e instanceof HttpExceptionInterface && $e->getStatusCode() < 500) {
+                return ApiResponse::error($e->getMessage() ?: 'The request could not be completed.', $e->getStatusCode());
             }
 
             return ApiResponse::error(

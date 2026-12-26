@@ -85,7 +85,9 @@ Send requests with credentials enabled (`withCredentials: true`) and the `X-XSRF
 | `GET` | `/users/{id}` | `users.view` | Retrieve user |
 | `PATCH` | `/users/{id}` | `users.update` (+ `users.assign_roles` if roles passed) | Update user |
 | `PATCH` | `/users/{id}/status` | `users.deactivate` | Activate/deactivate user |
-| `POST` | `/users/{id}/resend-invitation` | `users.update` | Resend activation invitation |
+| `POST` | `/users/{id}/resend-invitation` | `users.update` | Send a new invitation; the earlier link stops working |
+| `POST` | `/users/{id}/revoke-invitation` | `users.update` | Revoke the outstanding invitation |
+| `POST` | `/users/{id}/resend-verification` | `users.update` | Send a verification email to an active, unconfirmed user |
 
 ### Roles & Permissions
 | Method | Endpoint | Permission | Description |
@@ -108,6 +110,9 @@ Send requests with credentials enabled (`withCredentials: true`) and the `X-XSRF
 | `PATCH` | `/settings` | `settings.update` | Update general, regional & preference settings |
 | `POST` | `/settings/logo` | `settings.update` | Upload organization logo |
 | `DELETE` | `/settings/logo` | `settings.update` | Remove organization logo |
+| `GET` | `/settings/mail` | Super Admin | Mail settings (never the password), delivery status, last 10 emails |
+| `PUT` | `/settings/mail` | Super Admin | Save mail settings; leave `password` out to keep the saved one |
+| `POST` | `/settings/mail/test` | Super Admin | Send a test email to `recipient` |
 
 ### Audit Logs (Read-Only)
 | Method | Endpoint | Permission | Description |

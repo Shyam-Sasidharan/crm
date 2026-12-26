@@ -26,6 +26,7 @@ export function Avatar({ src, name, size = 'md', className, ...props }: AvatarPr
         className,
       )}
       aria-label={name}
+      role="img"
       {...props}
     >
       {src && !imgError ? (

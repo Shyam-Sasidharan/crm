@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Support\PermissionRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -52,10 +53,19 @@ class UserResource extends JsonResource
             'last_login_at' => $this->last_login_at?->toIso8601ZuluString(),
             'invitation_sent_at' => $this->invitation_sent_at?->toIso8601ZuluString(),
             'invitation_pending' => $this->invitation_token_hash !== null && $this->invitation_expires_at?->isFuture(),
+            'invitation_expires_at' => $this->invitation_expires_at?->toIso8601ZuluString(),
+            'invitation_status' => $this->invitationStatus(),
+            // Mail server problems are shown only to people who can act on them.
+            'last_email' => $this->when(
+                $this->relationLoaded('latestEmail') && $request->user()?->can('users.update'),
+                fn () => $this->latestEmail?->summary(),
+            ),
             'roles' => $roles,
             'permissions' => $this->when(
                 $this->includePermissions,
-                fn () => $this->getAllPermissions()->pluck('name')->values()->all()
+                fn () => $this->isSuperAdmin()
+                    ? PermissionRegistry::allPermissions()
+                    : $this->getAllPermissions()->pluck('name')->values()->all()
             ),
             'created_at' => $this->created_at?->toIso8601ZuluString(),
             'updated_at' => $this->updated_at?->toIso8601ZuluString(),

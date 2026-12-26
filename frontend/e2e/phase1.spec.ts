@@ -1,12 +1,6 @@
-import { expect, test } from '@playwright/test';
-import { existsSync, readFileSync } from 'node:fs';
+import { expect, fixture, login, test } from './support';
 
-/**
- * End-to-end tests require running backend (with seeded test DB) and frontend servers.
- * Supply E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD in your environment before running.
- */
-const fixturePath = '../backend/storage/app/testing/e2e.json';
-const isolatedFixture = existsSync(fixturePath) ? JSON.parse(readFileSync(fixturePath, 'utf8')) as { email: string; password: string } : null;
+/** Runs only against the isolated servers, with generated accounts. See global-setup.ts. */
 
 test.describe('Phase 1 CRM Core Workflows', () => {
   test.beforeEach(async ({ page }) => {
@@ -34,19 +28,9 @@ test.describe('Phase 1 CRM Core Workflows', () => {
     await expect(page.getByText(/password is required/i)).toBeVisible();
   });
 
-  test('authenticated administrator workflow: dashboard, roles, users, audit logs, logout', async ({ page, baseURL }) => {
+  test('authenticated administrator workflow: dashboard, roles, users, audit logs, logout', async ({ page }) => {
     test.setTimeout(120_000);
-    const isolated = baseURL === 'http://localhost:5174' ? isolatedFixture : null;
-    const adminEmail = isolated?.email ?? process.env.E2E_ADMIN_EMAIL;
-    const adminPassword = isolated?.password ?? process.env.E2E_ADMIN_PASSWORD;
-    test.skip(!adminEmail || !adminPassword, 'Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD for non-isolated browser acceptance.');
-
-    await page.goto('/login');
-    await page.getByLabel(/email address/i).fill(adminEmail!);
-    await page.getByLabel(/^password/i).fill(adminPassword!);
-    await page.getByRole('button', { name: /sign in/i }).click();
-
-    await expect(page).toHaveURL(/\/$/);
+    await login(page, fixture());
     await expect(page.getByText(/total users/i)).toBeVisible();
 
     // Navigate to Roles & Permissions

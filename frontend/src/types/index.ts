@@ -9,6 +9,8 @@ export interface ApiResponse<T> {
   data: T;
 }
 
+export type LifecycleCategory = 'new' | 'open' | 'qualified' | 'on_hold' | 'disqualified';
+
 export interface Lead {
   id: number;
   lead_number: string;
@@ -20,10 +22,41 @@ export interface Lead {
   priority: 'low' | 'medium' | 'high' | 'urgent';
   interest_level: 'cold' | 'warm' | 'hot' | 'unknown';
   qualification_score?: number | null;
+  first_name?: string | null;
+  last_name?: string | null;
+  designation?: string | null;
+  business_type?: string | null;
+  industry?: string | null;
+  alternate_phone?: string | null;
+  whatsapp_number?: string | null;
+  website?: string | null;
+  address?: string | null;
+  state?: string | null;
+  country_code?: string | null;
+  postal_code?: string | null;
+  preferred_language?: string | null;
+  preferred_contact_method?: string | null;
+  requirement_summary?: string | null;
+  estimated_budget_min?: string | null;
+  estimated_budget_max?: string | null;
+  budget_currency?: string | null;
+  expected_start_date?: string | null;
+  expected_completion_date?: string | null;
+  decision_maker?: string | null;
+  external_source?: string | null;
+  external_lead_id?: string | null;
+  disqualification_reason?: { id: number; name: string } | null;
+  disqualification_notes?: string | null;
+  interests?: { id: number; name: string }[];
+  source_metadata?: Record<string, unknown>[];
+  creator?: { id: number; name: string } | null;
+  first_contacted_at?: string | null;
+  updated_at?: string;
+  archived_at?: string | null;
   lead_source_id: number;
   lead_status_id: number;
   source?: { id: number; name: string };
-  status?: { id: number; name: string; color?: string | null };
+  status?: { id: number; name: string; color?: string | null; lifecycle_category?: LifecycleCategory };
   assignee?: { id: number; name: string } | null;
   created_at: string;
   last_contacted_at?: string | null;
@@ -84,9 +117,12 @@ export interface RoleRef {
 
 export interface Role extends RoleRef {
   organization_id: number | null;
+  organization?: { id: number; name: string } | null;
   description: string | null;
   users_count?: number;
   permissions: string[];
+  /** Permissions this role can never lose. */
+  locked_permissions?: string[];
   created_at: string;
   updated_at: string;
 }
@@ -104,6 +140,15 @@ export interface PermissionGroup {
   permissions: PermissionItem[];
 }
 
+export interface EmailDelivery {
+  type: string;
+  recipient: string;
+  /** "accepted" means the mail server took it, not that it reached the inbox. */
+  status: 'accepted' | 'failed' | 'not_sent';
+  error: string | null;
+  created_at: string | null;
+}
+
 export interface User {
   id: number;
   organization_id: number | null;
@@ -119,6 +164,11 @@ export interface User {
   last_login_at: string | null;
   invitation_sent_at: string | null;
   invitation_pending: boolean;
+  invitation_expires_at?: string | null;
+  /** Null once the person has set up the account. */
+  invitation_status?: 'sent' | 'expired' | 'revoked' | 'not_sent' | null;
+  /** Result of the latest account email. Present only for people who may edit users. */
+  last_email?: EmailDelivery | null;
   roles: RoleRef[];
   permissions?: string[];
   created_at: string;
@@ -174,6 +224,7 @@ export interface DashboardSummary {
     inactive: number;
   } | null;
   organization: OrganizationSummary | null;
+  lead_metrics: { total_active: number; new: number; unassigned: number; qualified: number } | null;
   recent_users: User[];
 }
 

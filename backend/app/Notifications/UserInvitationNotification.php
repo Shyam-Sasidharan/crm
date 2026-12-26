@@ -2,14 +2,10 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
-class UserInvitationNotification extends Notification
+class UserInvitationNotification extends AccountNotification
 {
-    use Queueable;
-
     public function __construct(
         public readonly string $token,
         public readonly string $organizationName,
@@ -17,26 +13,30 @@ class UserInvitationNotification extends Notification
     ) {
     }
 
-    /**
-     * @return list<string>
-     */
-    public function via(object $notifiable): array
+    public function type(): string
     {
-        return ['mail'];
+        return 'invitation';
     }
 
     public function toMail(object $notifiable): MailMessage
     {
-        $frontendUrl = rtrim((string) config('crm.frontend_url'), '/');
-        $email = urlencode((string) $notifiable->email);
-        $url = "{$frontendUrl}/accept-invitation?token={$this->token}&email={$email}";
+        $brand = (string) config('crm.default_organization_name');
 
-        return (new MailMessage())
-            ->subject("You're invited to {$this->organizationName}")
-            ->greeting('Hello '.$notifiable->name.',')
-            ->line("You have been invited to join {$this->organizationName} on ".config('app.name').'.')
-            ->action('Activate Your Account', $url)
-            ->line("This invitation link will expire in {$this->expiresInHours} hours.")
-            ->line('If you did not expect this invitation, please disregard this email.');
+        return $this->email(
+            "You're invited to {$this->organizationName}",
+            'Set up your account',
+            $notifiable->name,
+            [
+                $this->organizationName === $brand
+                    ? "You have been invited to the {$brand} CRM."
+                    : "You have been invited to join {$this->organizationName} on the {$brand} CRM.",
+                'Choose a password to confirm your email address and activate your account.',
+            ],
+            ['Activate your account', $this->frontendUrl('/accept-invitation', ['token' => $this->token, 'email' => $notifiable->email])],
+            [
+                "This link works once and expires in {$this->expiresInHours} hours. A newer invitation replaces it.",
+                'If you did not expect this invitation, you can ignore this email.',
+            ],
+        );
     }
 }

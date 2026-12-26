@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\MailSettingsController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\PermissionController;
 use App\Http\Controllers\Api\V1\ProfileController;
@@ -12,9 +13,20 @@ use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\LeadConfigurationController;
 use App\Http\Controllers\Api\V1\LeadImportController;
+use App\Support\IsolatedDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
+    // Lets the browser tests prove which database this server uses before they write anything. Absent outside APP_ENV=testing.
+    if (app()->environment('testing')) {
+        Route::get('testing/database', function () {
+            abort_unless(app()->environment('testing'), 404);
+
+            return response()->json(['environment' => app()->environment(), 'driver' => DB::connection()->getDriverName(), 'database' => IsolatedDatabase::name()]);
+        });
+    }
+
     // Public authentication routes (self-registration intentionally disabled)
     Route::prefix('auth')->group(function () {
         Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
@@ -58,7 +70,9 @@ Route::prefix('v1')->group(function () {
             Route::get('/{user}', [UserController::class, 'show']);
             Route::patch('/{user}', [UserController::class, 'update']);
             Route::patch('/{user}/status', [UserController::class, 'updateStatus']);
-            Route::post('/{user}/resend-invitation', [UserController::class, 'resendInvitation']);
+            Route::post('/{user}/resend-invitation', [UserController::class, 'resendInvitation'])->middleware('throttle:account-email');
+            Route::post('/{user}/revoke-invitation', [UserController::class, 'revokeInvitation']);
+            Route::post('/{user}/resend-verification', [UserController::class, 'resendVerification'])->middleware('throttle:account-email');
         });
 
         // Roles & Permissions
@@ -85,6 +99,9 @@ Route::prefix('v1')->group(function () {
             Route::patch('/', [SettingsController::class, 'update']);
             Route::post('/logo', [SettingsController::class, 'uploadLogo']);
             Route::delete('/logo', [SettingsController::class, 'deleteLogo']);
+            Route::get('/mail', [MailSettingsController::class, 'show']);
+            Route::put('/mail', [MailSettingsController::class, 'update']);
+            Route::post('/mail/test', [MailSettingsController::class, 'test'])->middleware('throttle:account-email');
         });
 
         // Audit logs (read-only)
@@ -97,21 +114,23 @@ Route::prefix('v1')->group(function () {
             Route::get('/', [LeadController::class, 'index']);
             Route::post('/', [LeadController::class, 'store']);
             Route::get('/dashboard/summary', [LeadController::class, 'dashboard']);
+            Route::get('/assignable-users', [LeadController::class, 'assignableUsers']);
             Route::post('/check-duplicates', [LeadController::class, 'checkDuplicates']);
             Route::post('/bulk/{operation}', [LeadController::class, 'bulk'])->whereIn('operation', ['assign','status','priority','archive']);
             Route::get('/export', [LeadController::class, 'export']);
-            Route::get('/{lead}', [LeadController::class, 'show']);
-            Route::patch('/{lead}', [LeadController::class, 'update']);
-            Route::patch('/{lead}/assignment', [LeadController::class, 'assign']);
-            Route::patch('/{lead}/status', [LeadController::class, 'status']);
-            Route::patch('/{lead}/priority', [LeadController::class, 'priority']);
-            Route::patch('/{lead}/qualification', [LeadController::class, 'qualification']);
-            Route::post('/{lead}/archive', [LeadController::class, 'archive']);
-            Route::post('/{lead}/restore', [LeadController::class, 'restore']);
-            Route::get('/{lead}/notes', [LeadController::class, 'notes']);
-            Route::post('/{lead}/notes', [LeadController::class, 'addNote']);
-            Route::post('/{lead}/contact-outcomes', [LeadController::class, 'contactOutcome']);
-            Route::get('/{lead}/history', [LeadController::class, 'history']);
+            Route::get('/{lead}', [LeadController::class, 'show'])->whereNumber('lead');
+            Route::patch('/{lead}', [LeadController::class, 'update'])->whereNumber('lead');
+            Route::patch('/{lead}/assignment', [LeadController::class, 'assign'])->whereNumber('lead');
+            Route::patch('/{lead}/status', [LeadController::class, 'status'])->whereNumber('lead');
+            Route::patch('/{lead}/priority', [LeadController::class, 'priority'])->whereNumber('lead');
+            Route::patch('/{lead}/qualification', [LeadController::class, 'qualification'])->whereNumber('lead');
+            Route::post('/{lead}/archive', [LeadController::class, 'archive'])->whereNumber('lead');
+            Route::post('/{lead}/restore', [LeadController::class, 'restore'])->whereNumber('lead');
+            Route::get('/{lead}/notes', [LeadController::class, 'notes'])->whereNumber('lead');
+            Route::post('/{lead}/notes', [LeadController::class, 'addNote'])->whereNumber('lead');
+            Route::patch('/{lead}/notes/{note}', [LeadController::class, 'updateNote'])->whereNumber('lead');
+            Route::post('/{lead}/contact-outcomes', [LeadController::class, 'contactOutcome'])->whereNumber('lead');
+            Route::get('/{lead}/history', [LeadController::class, 'history'])->whereNumber('lead');
         });
         Route::prefix('lead-configuration')->group(function () {
             Route::get('/sources', [LeadConfigurationController::class, 'sources']);
@@ -124,6 +143,7 @@ Route::prefix('v1')->group(function () {
         Route::prefix('leads/import')->group(function () {
             Route::get('/template/{format}', [LeadImportController::class, 'template']);
             Route::post('/preview', [LeadImportController::class, 'preview']);
+            Route::post('/validate', [LeadImportController::class, 'validateMapping']);
             Route::post('/confirm', [LeadImportController::class, 'confirm']);
             Route::get('/', [LeadImportController::class, 'history']);
             Route::get('/{batch}/errors', [LeadImportController::class, 'errors']);

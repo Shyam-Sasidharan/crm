@@ -33,8 +33,17 @@ const routeLabels: Record<string, string> = {
   '/users': 'User Management',
   '/roles': 'Roles & Permissions',
   '/audit-logs': 'Audit Logs',
+  '/settings/email': 'Email / SMTP',
   '/settings': 'Organization Settings',
   '/profile': 'My Profile',
+  '/leads': 'Leads',
+  '/leads/dashboard': 'Lead Dashboard',
+  '/leads/mine': 'My Leads',
+  '/leads/unassigned': 'Unassigned Leads',
+  '/leads/archived': 'Archived Leads',
+  '/leads/new': 'Create Lead',
+  '/leads/import': 'Import Leads',
+  '/lead-configuration': 'Lead Configuration',
 };
 
 export function AppLayout() {
@@ -57,10 +66,10 @@ export function AppLayout() {
       navigationSections
         .map((section) => ({
           ...section,
-          items: section.items.filter((item) => !item.permission || hasPermission(item.permission)),
+          items: section.items.filter((item) => (!item.superAdminOnly || user?.is_super_admin) && (!item.permission || hasPermission(item.permission))),
         }))
         .filter((section) => section.items.length > 0),
-    [hasPermission],
+    [hasPermission, user?.is_super_admin],
   );
 
   const logoUrl = settings?.general?.logo_url ?? user?.organization?.logo_url ?? null;
@@ -68,7 +77,7 @@ export function AppLayout() {
 
   const breadcrumbs = React.useMemo<BreadcrumbItem[]>(() => {
     if (location.pathname === '/') return [{ label: 'Dashboard' }];
-    const label = routeLabels[location.pathname] ?? 'Page';
+    const label = routeLabels[location.pathname] ?? (/^\/leads\/\d+/.test(location.pathname) ? 'Lead Details' : 'Page');
     return [{ label: 'Dashboard', to: '/' }, { label }];
   }, [location.pathname]);
 
@@ -93,7 +102,7 @@ export function AppLayout() {
               <NavLink
                 key={item.to}
                 to={item.to}
-                end={item.to === '/'}
+                end={item.to === '/' || item.to === '/leads' || item.to === '/settings'}
                 title={collapsed && !isMobile ? item.label : undefined}
                 className={({ isActive }) =>
                   cn(
@@ -172,10 +181,11 @@ export function AppLayout() {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
+          <button
+            type="button"
+            aria-label="Close navigation menu"
             className="fixed inset-0 bg-slate-950/50"
             onClick={() => setMobileOpen(false)}
-            aria-hidden="true"
           />
           <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-border bg-surface shadow-xl">
             <div className="flex h-16 items-center justify-between border-b border-border px-4">
@@ -243,13 +253,14 @@ export function AppLayout() {
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  aria-label="Account menu"
+                  title="Open account menu"
                   className="flex cursor-pointer items-center gap-2 rounded-full border border-border bg-surface py-1 pl-1 pr-2.5 transition-colors hover:bg-surface-muted"
                 >
                   <Avatar name={user?.name ?? 'User'} src={user?.avatar_url} size="sm" />
                   <span className="hidden max-w-[130px] truncate text-sm font-medium md:inline">
                     {user?.name}
                   </span>
+                  <span className="sr-only">Account menu</span>
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">

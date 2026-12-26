@@ -26,6 +26,7 @@ class AuditLogger
         'invitation_token_hash',
         'api_token',
         'secret',
+        'smtp_password',
         'cookie',
     ];
 

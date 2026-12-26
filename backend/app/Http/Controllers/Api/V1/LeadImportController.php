@@ -4,53 +4,160 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\AuditAction;
 use App\Http\Controllers\Controller;
-use App\Models\Lead;
 use App\Models\LeadImportBatch;
 use App\Models\LeadImportError;
-use App\Models\LeadSource;
-use App\Models\LeadStatus;
 use App\Services\AuditLogger;
-use App\Services\OrganizationContext;
+use App\Services\Leads\LeadAccess;
+use App\Services\Leads\LeadImportService;
+use App\Services\Leads\LeadSpreadsheetReader;
+use App\Services\Leads\LeadSpreadsheetWriter;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use PhpOffice\PhpSpreadsheet\IOFactory;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LeadImportController extends Controller
 {
-    public function __construct(private readonly OrganizationContext $context, private readonly AuditLogger $audit) {}
-    private function org(Request $request): int { return (int)($this->context->id() ?? $request->user()->organization_id); }
-    private function allowed(Request $request, string $permission): int { abort_unless($request->user()->can($permission),403); return $this->org($request); }
+    public function __construct(
+        private readonly LeadAccess $access,
+        private readonly LeadImportService $imports,
+        private readonly LeadSpreadsheetReader $reader,
+        private readonly AuditLogger $audit,
+    ) {}
 
+    /** Reads the file and reports what would happen. No lead is created. */
     public function preview(Request $request): JsonResponse
     {
-        $org=$this->allowed($request,'leads.import'); $request->validate(['file'=>'required|file|mimes:csv,txt,xlsx|max:10240']); $file=$request->file('file');
-        $path=$file->store('imports','local'); $rows=$this->rows(Storage::disk('local')->path($path)); $headers=array_keys($rows[0]??[]); $mapping=$this->suggestMapping($headers); $valid=0;$invalid=0;$duplicates=0;$errors=[];
-        foreach($rows as $index=>$row){$error=$this->rowError($row,$org);if($error){$invalid++;$errors[]=['row'=>$index+2,'error'=>$error];}else{$valid++;if($this->duplicate($row,$org))$duplicates++;}}
-        $batch=LeadImportBatch::query()->create(['organization_id'=>$org,'imported_by'=>$request->user()->id,'original_filename'=>$file->getClientOriginalName(),'total_rows'=>count($rows),'valid_rows'=>$valid,'duplicate_rows'=>$duplicates,'failed_rows'=>$invalid,'status'=>'previewed','temp_path'=>$path,'mapping'=>$mapping,'error_summary'=>json_encode(['errors'=>array_slice($errors,0,100)])]);
-        return ApiResponse::success(['batch_id'=>$batch->id,'headers'=>$headers,'mapping'=>$mapping,'sample'=>array_slice($rows,0,10),'total_rows'=>count($rows),'valid_rows'=>$valid,'invalid_rows'=>$invalid,'possible_duplicates'=>$duplicates],'Import preview generated.');
+        $org = $this->allowed($request);
+        $request->validate(['file' => 'required|file|extensions:csv,txt,xlsx|max:10240']);
+        $this->discardAbandoned($org);
+        $upload = $request->file('file');
+        $file = $this->reader->read($upload->getRealPath());
+        $mapping = $this->imports->suggest($file['headers']);
+        $check = $this->imports->check($file, $mapping, $org);
+        $path = $upload->storeAs('imports', $upload->hashName(), 'local');
+        $batch = LeadImportBatch::query()->create(['organization_id' => $org, 'imported_by' => $request->user()->id, 'original_filename' => mb_substr($upload->getClientOriginalName(), 0, 255),
+            'status' => 'previewed', 'temp_path' => $path, ...$this->checkColumns($check, count($file['rows']), $mapping)]);
+
+        return ApiResponse::success($this->report($batch, $file, $mapping, $check), 'Import preview generated.');
+    }
+
+    public function validateMapping(Request $request): JsonResponse
+    {
+        $org = $this->allowed($request);
+        $data = $request->validate(['batch_id' => 'required|integer', 'mapping' => 'required|array|max:100']);
+        $batch = LeadImportBatch::query()->where('organization_id', $org)->findOrFail($data['batch_id']);
+        abort_unless($batch->status === 'previewed', 409, 'This import has already been processed.');
+        $file = $this->reader->read($this->path($batch));
+        $mapping = $this->imports->checkedMapping($data['mapping'], $file['headers']);
+        $check = $this->imports->check($file, $mapping, $org);
+        $batch->update($this->checkColumns($check, count($file['rows']), $mapping));
+
+        return ApiResponse::success($this->report($batch, $file, $mapping, $check), 'Import checked.');
     }
 
     public function confirm(Request $request): JsonResponse
     {
-        $org=$this->allowed($request,'leads.import'); $data=$request->validate(['batch_id'=>'required|integer','duplicate_policy'=>'nullable|in:skip,update,create','mapping'=>'nullable|array']); $claimed=LeadImportBatch::query()->where('organization_id',$org)->whereKey($data['batch_id'])->whereIn('status',['previewed','validated'])->update(['status'=>'processing','started_at'=>now()]); abort_unless($claimed===1,409,'This import has already been processed.'); $batch=LeadImportBatch::query()->where('organization_id',$org)->findOrFail($data['batch_id']); abort_unless($batch->temp_path && Storage::disk('local')->exists($batch->temp_path),410,'The import file is no longer available.'); $mapping=$data['mapping']??$batch->mapping??[]; $rows=$this->rows(Storage::disk('local')->path($batch->temp_path)); $policy=$data['duplicate_policy']??'skip'; $batch->update(['mapping'=>$mapping]); $imported=0;$updated=0;$skipped=0;$failed=0;
-        DB::transaction(function()use($rows,$mapping,$policy,$org,$request,$batch,&$imported,&$updated,&$skipped,&$failed){foreach($rows as $index=>$row){$mapped=$this->mapRow($row,$mapping);$error=$this->rowError($mapped,$org);if($error){$failed++;LeadImportError::query()->create(['organization_id'=>$org,'import_batch_id'=>$batch->id,'row_number'=>$index+2,'error_message'=>$error,'sanitized_row_data'=>$this->safeRow($row),'created_at'=>now()]);continue;}$existing=$this->duplicate($mapped,$org);if($existing&&$policy==='skip'){$skipped++;continue;}if($existing&&$policy==='update'){ $existing->fill($this->nonEmpty($mapped));$existing->save();$updated++;continue;}if($existing&&$policy==='create'&&!$request->user()->can('leads.override_duplicates')){ $skipped++;continue;}$lead=$this->createLead($mapped,$org,$request->user()->id);$imported++;} });
-        $batch->update(['status'=>'completed','imported_rows'=>$imported,'updated_rows'=>$updated,'duplicate_rows'=>$skipped,'failed_rows'=>$failed,'completed_at'=>now()]); if($batch->temp_path)Storage::disk('local')->delete($batch->temp_path);$this->audit->log(AuditAction::LeadImported,$request->user(),$batch,newValues:['imported'=>$imported,'updated'=>$updated,'skipped'=>$skipped,'failed'=>$failed],organizationId:$org,request:$request);return ApiResponse::success(['batch_id'=>$batch->id,'imported'=>$imported,'updated'=>$updated,'skipped'=>$skipped,'failed'=>$failed],'Lead import completed.');
+        $org = $this->allowed($request);
+        $actor = $request->user();
+        abort_unless($actor->can('leads.create'), 403, 'You do not have permission to create leads.');
+        $data = $request->validate(['batch_id' => 'required|integer', 'duplicate_policy' => 'nullable|in:skip,update,create', 'mapping' => 'nullable|array|max:100']);
+        $policy = $data['duplicate_policy'] ?? 'skip';
+        abort_if($policy === 'update' && ! $actor->can('leads.update'), 403, 'You do not have permission to update leads.');
+        abort_if($policy === 'create' && ! $actor->can('leads.override_duplicates'), 403, 'You do not have permission to create duplicate leads.');
+
+        $batch = LeadImportBatch::query()->where('organization_id', $org)->findOrFail($data['batch_id']);
+        abort_unless($batch->status === 'previewed', 409, 'This import has already been processed.');
+        $file = $this->reader->read($this->path($batch));
+        $mapping = $this->imports->checkedMapping($data['mapping'] ?? $batch->mapping ?? [], $file['headers']);
+        // Only one request can move the batch out of "previewed", so a repeated click cannot import twice.
+        $claimed = LeadImportBatch::query()->whereKey($batch->id)->where('status', 'previewed')->update(['status' => 'processing', 'started_at' => now()]);
+        abort_unless($claimed === 1, 409, 'This import has already been processed.');
+        set_time_limit(300);
+        try {
+            $counts = $this->imports->run($batch, $file, $mapping, $policy, $actor);
+        } catch (\Throwable $e) {
+            LeadImportBatch::query()->whereKey($batch->id)->update(['status' => 'failed', 'completed_at' => now(), 'temp_path' => null]);
+            throw $e;
+        } finally {
+            Storage::disk('local')->delete($batch->temp_path);
+        }
+        $batch->refresh()->update(['status' => 'completed', 'completed_at' => now(), 'temp_path' => null, 'mapping' => $mapping, 'imported_rows' => $counts['imported'],
+            'updated_rows' => $counts['updated'], 'duplicate_rows' => $counts['skipped'], 'failed_rows' => $counts['failed']]);
+        $this->audit->log(AuditAction::LeadImported, $actor, $batch, newValues: [...$counts, 'duplicate_policy' => $policy], organizationId: $org, request: $request);
+
+        return ApiResponse::success(['batch_id' => $batch->id, ...$counts], 'Lead import completed.');
     }
 
-    public function history(Request $request): JsonResponse { $org=$this->allowed($request,'leads.import');return ApiResponse::success(LeadImportBatch::query()->where('organization_id',$org)->with('importer')->latest()->paginate(20),'Import history retrieved.'); }
-    public function errors(Request $request, LeadImportBatch $batch): JsonResponse { $org=$this->allowed($request,'leads.import');abort_unless($batch->organization_id===$org,404);return ApiResponse::success($batch->errors()->latest()->paginate(100),'Import errors retrieved.'); }
-    public function template(string $format): \Symfony\Component\HttpFoundation\Response { abort_unless(in_array($format,['csv','xlsx'],true),404);$headers=['full_name','email','phone_number','company_name','city','country_code','lead_source','campaign_name','external_lead_id','requirement_summary'];$sample=['Synthetic Example','example@example.test','+919000000000','Example Company','Bengaluru','IN','Website Enquiry','Example Campaign','synthetic-001','Example requirement'];if($format==='csv')return response()->streamDownload(function()use($headers,$sample){$out=fopen('php://output','w');fputcsv($out,$headers);fputcsv($out,$sample);fclose($out);},'lead-import-template.csv',['Content-Type'=>'text/csv']);$sheet=(new Spreadsheet())->getActiveSheet();$sheet->fromArray([$headers,$sample]);$writer=new Xlsx($sheet->getParent());return response()->streamDownload(fn()=>$writer->save('php://output'),'lead-import-template.xlsx',['Content-Type'=>'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']); }
-    private function rows(string $path): array { if(strtolower(pathinfo($path,PATHINFO_EXTENSION))==='csv'||strtolower(pathinfo($path,PATHINFO_EXTENSION))==='txt'){ $handle=fopen($path,'rb');$header=fgetcsv($handle);$headers=array_map(fn($v)=>strtolower(trim((string)$v)), $header?:[]);$out=[];while(($values=fgetcsv($handle))!==false){$item=[];foreach($headers as $i=>$header)if($header!=='')$item[$header]=(string)($values[$i]??'');if(count(array_filter($item,fn($v)=>trim($v)!=='')))$out[]=$item;}fclose($handle);return $out;} $sheet=IOFactory::load($path)->getActiveSheet();$raw=$sheet->toArray(null,true,true,true);$headers=array_map(fn($v)=>strtolower(trim((string)$v)),array_shift($raw)??[]);$out=[];foreach($raw as $row){$values=array_values($row);$item=[];foreach($headers as $i=>$header)if($header!=='')$item[$header]=(string)($values[$i]??'');if(count(array_filter($item,fn($v)=>trim($v)!=='')))$out[]=$item;}return $out; }
-    private function suggestMapping(array $headers): array { $map=[];$aliases=['full_name'=>'display_name','name'=>'display_name','email'=>'email','phone_number'=>'phone','phone'=>'phone','company_name'=>'company_name','city'=>'city','state'=>'state','country_code'=>'country_code','lead_source'=>'lead_source_name','campaign_name'=>'campaign_name','external_lead_id'=>'external_lead_id','id'=>'external_lead_id','created_time'=>'original_submission_at','requirement'=>'requirement_summary','requirement_summary'=>'requirement_summary'];foreach($headers as $header)if(isset($aliases[$header]))$map[$header]=$aliases[$header];return $map; }
-    private function mapRow(array $row,array $mapping):array{$out=[];foreach($row as $key=>$value)$out[$mapping[$key]??$key]=trim((string)$value);if(isset($out['full_name'])&&!isset($out['display_name']))$out['display_name']=$out['full_name'];if(isset($out['phone_number'])&&!isset($out['phone']))$out['phone']=$out['phone_number'];return $out;}
-    private function rowError(array $row,int $org):?string {if(empty($row['display_name'])&&!empty($row['full_name']))$row['display_name']=$row['full_name'];if(empty($row['display_name'])&&!empty($row['company_name']))$row['display_name']=$row['company_name'];if(empty($row['display_name']))return 'A name or company is required.';if(empty($row['email'])&&empty($row['phone'])&&empty($row['phone_number']))return 'An email or phone is required.';if(!empty($row['email'])&&!filter_var($row['email'],FILTER_VALIDATE_EMAIL))return 'Invalid email address.';return null;}
-    private function duplicate(array $row,int $org):?Lead{$email=!empty($row['email'])?strtolower(trim($row['email'])):null;$phone=!empty($row['phone'])?'+'.preg_replace('/\D+/','',$row['phone']):null;$query=Lead::query()->where('organization_id',$org);if($email)$query->where('normalized_email',$email);elseif($phone)$query->where('normalized_phone',$phone);elseif(!empty($row['external_lead_id']))$query->where('external_lead_id',$row['external_lead_id']);else return null;return $query->first();}
-    private function createLead(array $row,int $org,int $userId):Lead{$source=LeadSource::query()->where('organization_id',$org)->where('is_active',true)->where('name',$row['lead_source_name']??'Manual Entry')->first()??LeadSource::query()->where('organization_id',$org)->where('is_active',true)->firstOrFail();$status=LeadStatus::query()->where('organization_id',$org)->where('is_default',true)->firstOrFail();$lead=Lead::query()->create(['organization_id'=>$org,'lead_number'=>'LD-'.now()->format('Y').'-'.str_pad((string)(Lead::query()->where('organization_id',$org)->count()+1),6,'0',STR_PAD_LEFT),'display_name'=>$row['display_name']??$row['company_name'],'company_name'=>$row['company_name']??null,'email'=>$row['email']??null,'normalized_email'=>!empty($row['email'])?strtolower(trim($row['email'])):null,'phone'=>$row['phone']??null,'normalized_phone'=>!empty($row['phone'])?'+'.preg_replace('/\D+/','',$row['phone']):null,'city'=>$row['city']??null,'state'=>$row['state']??null,'country_code'=>$row['country_code']??null,'requirement_summary'=>$row['requirement_summary']??null,'external_lead_id'=>$row['external_lead_id']??null,'lead_source_id'=>$source->id,'lead_status_id'=>$status->id,'created_by'=>$userId,'updated_by'=>$userId]);return $lead;}
-    private function nonEmpty(array $row):array{return array_filter($row,fn($v)=>$v!==null&&$v!=='');}
-    private function safeRow(array $row):array{return array_map(fn($v)=>is_string($v)?mb_substr($v,0,500):$v,$row);}
+    public function history(Request $request): JsonResponse
+    {
+        $page = LeadImportBatch::query()->where('organization_id', $this->allowed($request))->with('importer:id,name')->latest()->latest('id')->paginate(20);
+
+        return ApiResponse::paginated($page, $page->getCollection()->map(fn (LeadImportBatch $batch) => $batch->makeHidden(['temp_path', 'mapping', 'error_summary']))->all(), 'Import history retrieved.');
+    }
+
+    public function errors(Request $request, LeadImportBatch $batch, LeadSpreadsheetWriter $writer): JsonResponse|StreamedResponse
+    {
+        abort_unless((int) $batch->organization_id === $this->allowed($request), 404);
+        $query = $batch->errors()->orderBy('row_number');
+        if ($request->input('format') === 'csv') {
+            $columns = array_keys($query->first()?->sanitized_row_data ?? []);
+            $rows = $query->lazy(500)->map(fn (LeadImportError $error) => [$error->row_number, $error->error_message, ...array_map(fn ($c) => $error->sanitized_row_data[$c] ?? '', $columns)]);
+
+            return $writer->stream("import-{$batch->id}-problems", 'csv', ['row_number', 'problem', ...$columns], $rows);
+        }
+        $page = $query->paginate(100);
+
+        return ApiResponse::paginated($page, $page->items(), 'Import errors retrieved.');
+    }
+
+    public function template(Request $request, string $format, LeadSpreadsheetWriter $writer): StreamedResponse
+    {
+        $this->allowed($request);
+        abort_unless(in_array($format, ['csv', 'xlsx'], true), 404);
+
+        return $writer->stream('lead-import-template', $format,
+            ['full_name', 'email', 'phone_number', 'company_name', 'city', 'country_code', 'lead_source', 'campaign_name', 'external_lead_id', 'requirement_summary'],
+            [['Synthetic Example', 'example@example.test', '+919000000000', 'Example Company', 'Bengaluru', 'IN', 'Website Enquiry', 'Example Campaign', 'synthetic-001', 'Example requirement']]);
+    }
+
+    private function allowed(Request $request): int
+    {
+        abort_unless($request->user()->can('leads.import'), 403, 'You do not have permission to import leads.');
+
+        return $this->access->organizationId($request->user());
+    }
+
+    private function path(LeadImportBatch $batch): string
+    {
+        abort_unless($batch->temp_path && Storage::disk('local')->exists($batch->temp_path), 410, 'The import file is no longer available. Upload it again.');
+
+        return Storage::disk('local')->path($batch->temp_path);
+    }
+
+    /** Uploaded contact data is not kept for imports nobody confirmed. */
+    private function discardAbandoned(int $org): void
+    {
+        LeadImportBatch::query()->where('organization_id', $org)->where('status', 'previewed')->where('created_at', '<', now()->subDay())->whereNotNull('temp_path')
+            ->get()->each(function (LeadImportBatch $batch): void {
+                Storage::disk('local')->delete($batch->temp_path);
+                $batch->update(['temp_path' => null, 'status' => 'expired']);
+            });
+    }
+
+    /** @param array<string, mixed> $check @param array<string, string> $mapping @return array<string, mixed> */
+    private function checkColumns(array $check, int $total, array $mapping): array
+    {
+        return ['mapping' => $mapping, 'total_rows' => $total, 'valid_rows' => $check['valid'], 'duplicate_rows' => $check['duplicates'], 'failed_rows' => $check['invalid'],
+            'error_summary' => json_encode(['errors' => array_slice($check['errors'], 0, 100)])];
+    }
+
+    /** @param array<string, mixed> $file @param array<string, string> $mapping @param array<string, mixed> $check @return array<string, mixed> */
+    private function report(LeadImportBatch $batch, array $file, array $mapping, array $check): array
+    {
+        return ['batch_id' => $batch->id, 'headers' => $file['headers'], 'mapping' => (object) $mapping, 'fields' => LeadImportService::targets(), 'sample' => $check['prepared'],
+            'total_rows' => count($file['rows']), 'valid_rows' => $check['valid'], 'invalid_rows' => $check['invalid'], 'possible_duplicates' => $check['duplicates'],
+            'errors' => array_slice($check['errors'], 0, 100)];
+    }
 }

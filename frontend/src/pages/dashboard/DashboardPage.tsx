@@ -15,6 +15,7 @@ import { dashboardService } from '@/services/dashboard.service';
 import { useAuth } from '@/hooks/useAuth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { ErrorState } from '@/components/common/ErrorState';
+import { LeadSummaryCard } from '@/components/leads/LeadSummaryCard';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -166,6 +167,8 @@ export default function DashboardPage() {
           );
         })}
       </div>
+
+      {data?.lead_metrics && hasPermission('leads.view') && <LeadSummaryCard metrics={data.lead_metrics} />}
 
       {/* Super Admin Organization Stats */}
       {data?.organization_stats && (

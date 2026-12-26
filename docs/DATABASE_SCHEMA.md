@@ -50,6 +50,12 @@ Composite indexes: `(organization_id, status)`, `(organization_id, created_at)`.
 - `roles`: `id`, `organization_id` (nullable FK cascade), `name`, `guard_name`, `scope` (`platform` \| `organization`), `is_system` (bool), `description`, timestamps. Unique `(organization_id, name, guard_name)`.
 - `model_has_roles`, `model_has_permissions`, `role_has_permissions`.
 
+### `mail_settings`
+One row for the whole CRM: `enabled`, `provider`, `host`, `port`, `username`, `password` (encrypted with `APP_KEY`, never returned), `encryption` (`tls` \| `ssl` \| `none`), `from_address`, `from_name`, `test_recipient`, `last_tested_at`, `last_test_status`, `last_test_error`, `updated_by`, timestamps.
+
+### `email_deliveries`
+One row per account email: `user_id`, `organization_id`, `type`, `recipient`, `status` (`accepted` \| `failed` \| `not_sent`), `error`, `created_at`. Links and tokens are never stored.
+
 ### `settings`
 | Column | Type | Notes |
 | --- | --- | --- |

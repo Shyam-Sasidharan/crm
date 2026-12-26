@@ -15,6 +15,7 @@ class CreateOrganizationAction
 {
     public function __construct(
         private readonly SettingsService $settingsService,
+        private readonly SeedLeadConfigurationAction $seedLeadConfiguration,
         private readonly AuditLogger $auditLogger,
     ) {
     }
@@ -48,6 +49,7 @@ class CreateOrganizationAction
             ]);
 
             $this->settingsService->seedDefaults($organization);
+            $this->seedLeadConfiguration->execute($organization->id);
 
             $this->auditLogger->log(
                 action: AuditAction::OrganizationCreated,

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\AuditAction;
+use App\Enums\EmailDeliveryStatus;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\AcceptInvitationRequest;
@@ -12,7 +13,10 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Notifications\AccountActivatedNotification;
+use App\Notifications\VerifyEmailNotification;
 use App\Services\AuditLogger;
+use App\Services\Mail\AccountMailer;
 use App\Services\SettingsService;
 use App\Support\ApiResponse;
 use Illuminate\Auth\Events\Verified;
@@ -25,11 +29,14 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
+use function Illuminate\Support\defer;
+
 class AuthController extends Controller
 {
     public function __construct(
         private readonly AuditLogger $auditLogger,
         private readonly SettingsService $settingsService,
+        private readonly AccountMailer $mailer,
     ) {
     }
 
@@ -133,7 +140,8 @@ class AuthController extends Controller
         $user = User::query()->where('email', $email)->first();
 
         if ($user && $user->isActive()) {
-            Password::broker()->sendResetLink(['email' => $email]);
+            // Sent after the response, so its speed does not reveal whether the account exists.
+            defer(fn () => Password::broker()->sendResetLink(['email' => $email]));
 
             $this->auditLogger->log(
                 action: AuditAction::AuthPasswordResetRequested,
@@ -220,9 +228,11 @@ class AuthController extends Controller
             return ApiResponse::success(null, 'Your email address is already verified.');
         }
 
-        $user->sendEmailVerificationNotification();
+        $delivery = $this->mailer->send($user, new VerifyEmailNotification());
 
-        return ApiResponse::success(null, 'Verification link sent to your email address.');
+        return $delivery->status === EmailDeliveryStatus::Accepted
+            ? ApiResponse::success(null, 'Verification link sent to your email address.')
+            : ApiResponse::error('The verification email could not be sent. Please contact your administrator.', Response::HTTP_SERVICE_UNAVAILABLE);
     }
 
     public function verifyEmail(Request $request, string $id, string $hash): JsonResponse
@@ -263,35 +273,27 @@ class AuthController extends Controller
         $data = $request->validated();
         $email = mb_strtolower(trim($data['email']));
 
-        $user = User::query()->where('email', $email)->first();
+        $invalid = 'The invitation link is invalid or has already been used or replaced. Please ask your administrator for a new invitation.';
 
-        if (! $user || $user->status !== UserStatus::Pending || ! $user->invitation_token_hash || ! $user->invitation_expires_at) {
-            return ApiResponse::error(
-                'The invitation link is invalid or has expired.',
-                Response::HTTP_UNPROCESSABLE_ENTITY,
-            );
-        }
+        // The row stays locked while it is checked and used, so one link can never activate twice.
+        [$user, $error] = DB::transaction(function () use ($email, $data, $request, $invalid): array {
+            $user = User::query()->with('organization')->where('email', $email)->lockForUpdate()->first();
 
-        if ($user->invitation_expires_at->isPast()) {
-            return ApiResponse::error(
-                'The invitation link has expired. Please ask your administrator to resend the invitation.',
-                Response::HTTP_UNPROCESSABLE_ENTITY,
-            );
-        }
+            if (! $user || $user->status !== UserStatus::Pending || ! $user->invitation_token_hash || ! $user->invitation_expires_at
+                || ! hash_equals($user->invitation_token_hash, hash('sha256', $data['token']))) {
+                return [null, $invalid];
+            }
+            if ($user->invitation_expires_at->isPast()) {
+                return [null, 'The invitation link has expired. Please ask your administrator to resend the invitation.'];
+            }
+            if ($user->organization && ! $user->organization->isActive()) {
+                return [null, 'Your organization is currently inactive. Please contact your administrator.'];
+            }
 
-        $expectedHash = hash('sha256', $data['token']);
-        if (! hash_equals($user->invitation_token_hash, $expectedHash)) {
-            return ApiResponse::error(
-                'The invitation link is invalid or has expired.',
-                Response::HTTP_UNPROCESSABLE_ENTITY,
-            );
-        }
-
-        DB::transaction(function () use ($user, $data, $request) {
             $user->forceFill([
                 'password' => $data['password'],
                 'status' => UserStatus::Active->value,
-                'email_verified_at' => $user->email_verified_at ?? now(),
+                'email_verified_at' => now(),
                 'invitation_token_hash' => null,
                 'invitation_expires_at' => null,
                 'remember_token' => Str::random(60),
@@ -304,7 +306,17 @@ class AuthController extends Controller
                 organizationId: $user->organization_id,
                 request: $request,
             );
+
+            return [$user, null];
         });
+
+        if ($error !== null) {
+            return ApiResponse::error($error, Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        defer(fn () => $this->mailer->send($user, new AccountActivatedNotification(
+            $user->organization?->name ?? (string) config('crm.default_organization_name'),
+        )));
 
         return ApiResponse::success(
             null,

@@ -24,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Database\Connection::resolverFor('mysql', static fn ($pdo, $database, $prefix, $config) =>
             new \App\Support\MySqlConnection($pdo, $database, $prefix, $config));
         $this->app->scoped(OrganizationContext::class, fn () => new OrganizationContext());
+        $this->app->scoped(\App\Services\Mail\MailSettings::class);
     }
 
     public function boot(): void
@@ -58,6 +59,9 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perSecond($maxAttempts, $decaySeconds)->by($email.'|'.$request->ip());
         });
+
+        // Per administrator, so nobody can flood a mailbox or the mail server.
+        RateLimiter::for('account-email', fn (Request $request) => Limit::perMinute(20)->by('account-email|'.$request->user()?->id));
 
         RateLimiter::for('password-reset', function (Request $request) {
             $email = mb_strtolower(trim((string) $request->input('email', '')));

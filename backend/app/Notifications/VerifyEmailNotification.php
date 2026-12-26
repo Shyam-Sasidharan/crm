@@ -2,44 +2,41 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\URL;
 
-class VerifyEmailNotification extends Notification
+class VerifyEmailNotification extends AccountNotification
 {
-    use Queueable;
+    public const EXPIRES_IN_MINUTES = 60;
 
-    /**
-     * @return list<string>
-     */
-    public function via(object $notifiable): array
+    public function type(): string
     {
-        return ['mail'];
+        return 'verification';
     }
 
     public function toMail(object $notifiable): MailMessage
     {
-        $verificationUrl = $this->verificationUrl($notifiable);
-
-        return (new MailMessage())
-            ->subject('Verify Your Email Address')
-            ->greeting('Hello '.$notifiable->name.',')
-            ->line('Please click the button below to verify your email address.')
-            ->action('Verify Email Address', $verificationUrl)
-            ->line('If you did not expect this email, you can safely ignore it.');
+        return $this->email(
+            'Confirm your email address',
+            'Confirm your email address',
+            $notifiable->name,
+            ['Please confirm that this address belongs to you. Your sign-in details do not change.'],
+            ['Confirm email address', $this->verificationUrl($notifiable, self::EXPIRES_IN_MINUTES)],
+            [
+                'This link expires in '.self::EXPIRES_IN_MINUTES.' minutes.',
+                'If you did not expect this email, you can ignore it.',
+            ],
+        );
     }
 
-    protected function verificationUrl(object $notifiable): string
+    /** Opens a page of the web app, which passes the signed values on to the API. */
+    protected function verificationUrl(object $notifiable, int $minutes): string
     {
-        return URL::temporarySignedRoute(
-            'verification.verify',
-            now()->addMinutes(60),
-            [
-                'id' => $notifiable->getKey(),
-                'hash' => sha1($notifiable->getEmailForVerification()),
-            ]
-        );
+        $id = (string) $notifiable->getKey();
+        $hash = sha1($notifiable->getEmailForVerification());
+        $signed = URL::temporarySignedRoute('verification.verify', now()->addMinutes($minutes), ['id' => $id, 'hash' => $hash]);
+        parse_str((string) parse_url($signed, PHP_URL_QUERY), $query);
+
+        return $this->frontendUrl('/verify-email', ['id' => $id, 'hash' => $hash, ...$query]);
     }
 }

@@ -21,9 +21,19 @@ export function FormField({
   className,
   children,
 }: FormFieldProps) {
+  const generatedId = htmlFor ?? `field-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+  const child = React.Children.only(children) as React.ReactElement<Record<string, unknown>>;
+  const describedBy = error ? `${generatedId}-error` : hint ? `${generatedId}-hint` : undefined;
+  const canLabelChild = Boolean(child.props.id) || typeof child.type !== 'string' || ['input', 'select', 'textarea'].includes(child.type);
+  const control = canLabelChild ? React.cloneElement(child, {
+    id: child.props.id ?? generatedId,
+    'aria-required': required || undefined,
+    'aria-invalid': error ? true : undefined,
+    'aria-describedby': describedBy,
+  }) : child;
   return (
     <div className={cn('space-y-1.5', className)}>
-      <Label htmlFor={htmlFor}>
+      <Label htmlFor={generatedId}>
         {label}
         {required && (
           <span className="ml-0.5 text-danger" aria-hidden="true">
@@ -31,10 +41,10 @@ export function FormField({
           </span>
         )}
       </Label>
-      {children}
-      {hint && !error && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {control}
+      {hint && !error && <p id={`${generatedId}-hint`} className="text-xs text-muted-foreground">{hint}</p>}
       {error && (
-        <p role="alert" className="text-xs font-medium text-danger">
+        <p id={`${generatedId}-error`} role="alert" className="text-xs font-medium text-danger">
           {error}
         </p>
       )}
