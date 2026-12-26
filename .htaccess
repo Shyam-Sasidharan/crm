@@ -1,0 +1,16 @@
+# Live hosting serves this whole repository folder, so only backend/public may be reached from the web.
+# Every other path (source code, docs, .git, .env, storage) is answered by backend/public instead.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Certificate renewal checks
+    RewriteRule ^\.well-known/acme-challenge/ - [L]
+
+    RewriteRule ^(.*)$ backend/public/$1 [L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
