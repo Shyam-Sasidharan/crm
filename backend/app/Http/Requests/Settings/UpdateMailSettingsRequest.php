@@ -43,6 +43,10 @@ class UpdateMailSettingsRequest extends FormRequest
             if (! $this->filled('username')) {
                 if ($this->filled('password')) {
                     $validator->errors()->add('username', 'Enter the username that belongs to this password.');
+                } elseif ($this->boolean('enabled') && $this->input('provider') !== 'custom') {
+                    // These providers refuse every message that arrives without a sign-in (SMTP code 530).
+                    $validator->errors()->add('username', 'Enter the SMTP username. This provider only accepts email after signing in.');
+                    $validator->errors()->add('password', 'Enter the SMTP password.');
                 }
 
                 return;
@@ -66,6 +70,10 @@ class UpdateMailSettingsRequest extends FormRequest
             if (is_string($this->input($field))) {
                 $this->merge([$field => trim($this->input($field))]);
             }
+        }
+        // Google shows an app password as four groups of four letters; the spaces are not part of it.
+        if ($this->input('provider') === 'gmail' && preg_match('/^\s*[a-z]{4}(\s+[a-z]{4}){3}\s*$/', (string) $this->input('password'))) {
+            $this->merge(['password' => preg_replace('/\s+/', '', $this->input('password'))]);
         }
     }
 

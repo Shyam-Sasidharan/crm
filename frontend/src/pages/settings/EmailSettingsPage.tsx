@@ -209,7 +209,7 @@ export default function EmailSettingsPage() {
               <FormField label="SMTP port" htmlFor="m-port" error={errors.port?.message} required>
                 <Input id="m-port" type="number" min={1} max={65535} {...register('port')} />
               </FormField>
-              <FormField label="SMTP username" htmlFor="m-username" error={errors.username?.message} hint="Usually the full email address.">
+              <FormField label="SMTP username" htmlFor="m-username" error={errors.username?.message} hint="Usually the full email address." required={provider !== 'custom'}>
                 <Input id="m-username" autoComplete="off" {...register('username')} />
               </FormField>
               <FormField
@@ -217,6 +217,7 @@ export default function EmailSettingsPage() {
                 htmlFor="m-password"
                 error={errors.password?.message}
                 hint={saved?.password_set ? 'A password is saved. Leave this empty to keep it.' : 'Stored encrypted and never shown again.'}
+                required={provider !== 'custom'}
               >
                 <Input id="m-password" type="password" autoComplete="new-password" placeholder={saved?.password_set ? '••••••••••••' : ''} {...register('password')} />
               </FormField>

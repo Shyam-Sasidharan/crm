@@ -127,6 +127,20 @@ class AccountEmailTest extends TestCase
         $this->assertSame(1, MailSetting::query()->count());
     }
 
+    public function test_known_providers_cannot_be_switched_on_without_a_login(): void
+    {
+        $this->actingAs($this->super, 'sanctum');
+        $empty = ['provider' => 'gmail', 'host' => 'smtp.gmail.com', 'username' => null, 'password' => null];
+        $this->putJson('/api/v1/settings/mail', $this->form($empty))->assertStatus(422)->assertJsonValidationErrors(['username', 'password']);
+        $this->assertSame(0, MailSetting::query()->count());
+        $this->putJson('/api/v1/settings/mail', $this->form(['enabled' => false] + $empty))->assertOk();
+        $this->putJson('/api/v1/settings/mail', $this->form(['provider' => 'custom'] + $empty))->assertOk();
+
+        // Google displays an app password in four groups.
+        $this->putJson('/api/v1/settings/mail', $this->form(['password' => 'abcd efgh ijkl mnop'] + ['username' => 'sender@example.test'] + $empty))->assertOk();
+        $this->assertSame('abcdefghijklmnop', MailSetting::query()->first()->password);
+    }
+
     public function test_saved_server_is_used_with_the_chosen_encryption(): void
     {
         $setting = $this->server(['host' => 'smtp.example.test', 'port' => 587, 'encryption' => 'tls']);
@@ -357,6 +371,7 @@ class AccountEmailTest extends TestCase
             'Unable to connect with STARTTLS. secret-text' => 'secure connection',
             'Connection could not be established with host "ssl://smtp.x:465": refused secret-text' => 'could not be reached',
             'Expected response code "250" but got code "550", with message "secret-text"' => 'rejected the message (server code 550)',
+            'Expected response code "250" but got code "530", with message "secret-text"' => 'wants a sign-in before it accepts email (server code 530)',
             'secret-text' => 'could not be sent',
         ] as $raw => $expected) {
             $text = MailFailure::describe(new \RuntimeException($raw));
