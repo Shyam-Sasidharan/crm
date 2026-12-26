@@ -78,4 +78,8 @@ export async function search(page: Page, text: string) {
   await expect(page.getByRole('region', { name: 'Lead list' })).toHaveAttribute('aria-busy', 'false');
 }
 export const row = (page: Page, text: string) => page.getByRole('row').filter({ hasText: text });
+/** Waits for entrances and fades to end, so a scan reads the colours people actually see. Endless ones, such as skeletons, are left out. */
+export const motionSettled = (page: Page) => page.evaluate(async () => {
+  await Promise.all(document.getAnimations().filter((item) => item.effect?.getTiming().iterations !== Infinity).map((item) => item.finished.catch(() => undefined)));
+});
 export const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

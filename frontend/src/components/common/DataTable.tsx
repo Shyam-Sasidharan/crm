@@ -75,14 +75,14 @@ export function DataTable<T extends { id: number | string }>({
                     <button
                       type="button"
                       onClick={() => onSort(col.key)}
-                      className="inline-flex cursor-pointer items-center gap-1 font-medium uppercase tracking-wide hover:text-foreground"
+                      className="inline-flex cursor-pointer items-center gap-1 font-medium uppercase tracking-wide transition-colors hover:text-foreground"
                     >
                       {col.header}
                       {sortBy === col.key ? (
                         sortDir === 'asc' ? (
-                          <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                          <ArrowUp className="h-3.5 w-3.5 animate-fade-in" aria-hidden="true" />
                         ) : (
-                          <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                          <ArrowDown className="h-3.5 w-3.5 animate-fade-in" aria-hidden="true" />
                         )
                       ) : (
                         <ArrowUpDown className="h-3.5 w-3.5 opacity-50" aria-hidden="true" />
@@ -107,7 +107,7 @@ export function DataTable<T extends { id: number | string }>({
                   </tr>
                 ))
               : data.map((row) => (
-                  <tr key={row.id} className="transition-colors hover:bg-surface-muted/50">
+                  <tr key={row.id} className="animate-fade-in transition-colors hover:bg-surface-muted/50">
                     {columns.map((col) => (
                       <td key={col.key} className={cn('px-4 py-3 align-middle', col.className)}>
                         {col.render(row)}

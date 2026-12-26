@@ -141,11 +141,11 @@ export default function DashboardPage() {
       />
 
       {/* Core KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpiCards.map((card) => {
           const Icon = card.icon;
           return (
-            <Card key={card.label}>
+            <Card key={card.label} className="transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-sm">
               <CardContent className="flex items-center justify-between p-5">
                 <div className="space-y-1">
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -154,7 +154,7 @@ export default function DashboardPage() {
                   {summaryQuery.isLoading ? (
                     <Skeleton className="h-8 w-16" />
                   ) : (
-                    <p className="text-3xl font-semibold tracking-tight text-foreground">
+                    <p className="animate-fade-in text-3xl font-semibold tracking-tight text-foreground">
                       {card.value ?? 0}
                     </p>
                   )}
@@ -172,7 +172,7 @@ export default function DashboardPage() {
 
       {/* Super Admin Organization Stats */}
       {data?.organization_stats && (
-        <Card>
+        <Card className="animate-rise">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
               <Building2 className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -218,7 +218,7 @@ export default function DashboardPage() {
                 ))}
               </div>
             ) : data?.recent_users && data.recent_users.length > 0 ? (
-              <div className="divide-y divide-border">
+              <div className="animate-fade-in divide-y divide-border">
                 {data.recent_users.map((u) => (
                   <div key={u.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                     <div className="flex min-w-0 items-center gap-3">
@@ -280,9 +280,9 @@ export default function DashboardPage() {
                   <Link
                     key={action.to}
                     to={action.to}
-                    className="group flex items-start gap-3 rounded-md border border-border bg-surface p-3.5 transition-colors hover:border-primary/40 hover:bg-primary-soft/30"
+                    className="group flex items-start gap-3 rounded-md border border-border bg-surface p-3.5 transition-[background-color,border-color,box-shadow,translate] hover:border-primary/40 hover:shadow-sm motion-safe:hover:-translate-y-0.5 hover:bg-primary-soft/30"
                   >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-surface-muted text-muted-foreground group-hover:bg-primary-soft group-hover:text-primary">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-surface-muted text-muted-foreground transition-colors group-hover:bg-primary-soft group-hover:text-primary">
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
@@ -320,7 +320,7 @@ export default function DashboardPage() {
                 ))}
               </div>
             ) : activityQuery.data && activityQuery.data.length > 0 ? (
-              <div className="divide-y divide-border">
+              <div className="animate-fade-in divide-y divide-border">
                 {activityQuery.data.map((log) => (
                   <div
                     key={log.id}

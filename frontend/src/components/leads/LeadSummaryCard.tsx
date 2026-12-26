@@ -7,6 +7,7 @@ import type { DashboardSummary } from '@/types';
 import { QuickAddLeadDialog } from '@/components/leads/QuickAddLeadDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DialogPresence } from '@/components/ui/dialog-presence';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 /** Lead figures, newest leads and shortcuts on the main dashboard, for people who may see leads. */
@@ -15,7 +16,7 @@ export function LeadSummaryCard({ metrics }: { metrics: NonNullable<DashboardSum
   const [adding, setAdding] = useState(false);
   const recent = useQuery({ queryKey: ['leads', 'recent'], queryFn: () => leadsService.list({ per_page: 5, sort: 'created_at', direction: 'desc' }) });
   return (
-    <Card>
+    <Card className="animate-rise">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-3">
         <div>
           <CardTitle>Leads</CardTitle>
@@ -37,7 +38,7 @@ export function LeadSummaryCard({ metrics }: { metrics: NonNullable<DashboardSum
           ))}
         </dl>
         {Boolean(recent.data?.data.length) && (
-          <ul aria-label="Newest leads" className="divide-y divide-border border-t border-border text-sm">
+          <ul aria-label="Newest leads" className="animate-fade-in divide-y divide-border border-t border-border text-sm">
             {recent.data?.data.map((lead) => (
               <li key={lead.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <Link className="font-medium text-primary underline-offset-2 hover:underline" to={`/leads/${lead.id}`}>{lead.display_name}</Link>
@@ -47,7 +48,7 @@ export function LeadSummaryCard({ metrics }: { metrics: NonNullable<DashboardSum
           </ul>
         )}
       </CardContent>
-      {adding && <QuickAddLeadDialog onClose={() => setAdding(false)} />}
+      <DialogPresence>{adding && <QuickAddLeadDialog onClose={() => setAdding(false)} />}</DialogPresence>
     </Card>
   );
 }

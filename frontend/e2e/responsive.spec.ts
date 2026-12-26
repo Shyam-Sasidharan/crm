@@ -1,14 +1,17 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, makeLead, noOverflow, test, unique } from './support';
+import { expect, makeLead, motionSettled, noOverflow, test, unique } from './support';
 
 const PAGES = { list: '/leads?priority=medium&city=', mine: '/leads/mine', unassigned: '/leads/unassigned', archived: '/leads/archived', create: '/leads/new', dashboard: '/leads/dashboard', configuration: '/lead-configuration', import: '/leads/import' };
 const settle = async (page: Page) => {
   await page.waitForLoadState('networkidle');
   await expect(page.locator('main h1')).toBeVisible();
 };
-const violations = async (page: Page) => (await new AxeBuilder({ page }).analyze()).violations.filter((item) => item.impact === 'serious' || item.impact === 'critical')
-  .map((item) => ({ page: page.url(), rule: item.id, nodes: item.nodes.map((node) => node.html.slice(0, 200)) }));
+const violations = async (page: Page) => {
+  await motionSettled(page);
+  return (await new AxeBuilder({ page }).analyze()).violations.filter((item) => item.impact === 'serious' || item.impact === 'critical')
+    .map((item) => ({ page: page.url(), rule: item.id, nodes: item.nodes.map((node) => node.html.slice(0, 200)) }));
+};
 
 test('lead screens fit the width, have no serious axe findings and raise no errors', async ({ as }, info) => {
   test.setTimeout(180_000);

@@ -16,9 +16,11 @@ import { FormField } from '@/components/forms/FormField';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { DialogPresence } from '@/components/ui/dialog-presence';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 import { getApiErrorMessage } from '@/utils/errors';
 import { formatDateTime } from '@/utils/format';
 import { INTEREST_LEVELS, PRIORITIES, saveBlob, titleCase } from '@/utils/leads';
@@ -168,7 +170,7 @@ export default function LeadsAdvancedPage({ view = 'all' }: { view?: View }) {
             {activeFilters.length > 0 && <Button variant="ghost" onClick={() => setParams({}, { replace: true })}><X className="h-4 w-4" />Clear filters</Button>}
           </div>
           {showMore && (
-            <div id="more-lead-filters" className="grid gap-3 border-t border-border pt-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div id="more-lead-filters" className="animate-panel-in grid gap-3 border-t border-border pt-3 sm:grid-cols-2 lg:grid-cols-4">
               <FormField label="Interest level">
                 <Select value={params.get('interest_level') ?? ''} onChange={(event) => setParam('interest_level', event.target.value)}>
                   <option value="">Any</option>
@@ -194,7 +196,7 @@ export default function LeadsAdvancedPage({ view = 'all' }: { view?: View }) {
             </div>
           )}
           {showColumns && (
-            <fieldset id="lead-columns" className="border-t border-border pt-3">
+            <fieldset id="lead-columns" className="animate-panel-in border-t border-border pt-3">
               <legend className="sr-only">Columns to show</legend>
               <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
                 {(Object.keys(COLUMNS) as Column[]).map((key) => (
@@ -230,10 +232,10 @@ export default function LeadsAdvancedPage({ view = 'all' }: { view?: View }) {
                   {shown.map((key) => <th key={key} scope="col" className="whitespace-nowrap p-3 font-medium">{COLUMNS[key]}</th>)}
                 </tr>
               </thead>
-              <tbody>
+              <tbody className={cn('transition-opacity', list.isPlaceholderData && 'opacity-60 delay-150')}>
                 {list.isPending && Array.from({ length: 5 }, (_, index) => <tr key={index}><td colSpan={shown.length + 2} className="p-3"><Skeleton className="h-8 w-full" /></td></tr>)}
                 {rows.map((lead) => (
-                  <tr key={lead.id} className="border-b border-border last:border-0 hover:bg-surface-muted/50">
+                  <tr key={lead.id} className="animate-fade-in border-b border-border transition-colors last:border-0 hover:bg-surface-muted/50">
                     {canSelect && <td className="p-3"><input type="checkbox" aria-label={`Select ${lead.display_name}`} checked={allMatching || selected.includes(lead.id)}
                       onChange={(event) => {
                         const base = allMatching ? rows.map((row) => row.id) : selected;
@@ -265,7 +267,7 @@ export default function LeadsAdvancedPage({ view = 'all' }: { view?: View }) {
           )}
         </Card>
       )}
-      {quickAdd && <QuickAddLeadDialog onClose={() => setQuickAdd(false)} />}
+      <DialogPresence>{quickAdd && <QuickAddLeadDialog onClose={() => setQuickAdd(false)} />}</DialogPresence>
     </div>
   );
 }

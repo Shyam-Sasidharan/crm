@@ -30,13 +30,51 @@
 
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
+  /* Motion: one easing and three durations for the whole application. */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --default-transition-duration: var(--motion-fast);
+  --default-transition-timing-function: var(--ease-standard);
+
+  /* Entrances fill backwards only, so nothing stays on the element afterwards. Exits hold their last frame until removal. */
+  --animate-fade-in: fade-in var(--motion-base) var(--ease-standard) backwards;
+  --animate-fade-out: fade-out var(--motion-fast) var(--ease-standard) forwards;
+  --animate-page-in: page-in var(--motion-base) var(--ease-standard) backwards;
+  --animate-rise: rise var(--motion-slow) var(--ease-standard) backwards;
+  --animate-panel-in: panel-in var(--motion-base) var(--ease-standard) backwards;
+  --animate-pop-in: pop-in var(--motion-base) var(--ease-standard) backwards;
+  --animate-pop-out: pop-out var(--motion-fast) var(--ease-standard) forwards;
+  --animate-drawer-in: drawer-in var(--motion-slow) var(--ease-standard) backwards;
+  --animate-drawer-out: drawer-out var(--motion-fast) var(--ease-standard) forwards;
+  --animate-icon-in: icon-in var(--motion-base) var(--ease-standard) backwards;
+  --animate-grow-x: grow-x var(--motion-chart) var(--ease-standard) backwards;
+  --animate-grow-y: grow-y var(--motion-chart) var(--ease-standard) backwards;
+
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes fade-out { to { opacity: 0; } }
+  @keyframes page-in { from { opacity: 0; translate: 0 4px; } }
+  @keyframes rise { from { opacity: 0; translate: 0 8px; } }
+  @keyframes panel-in { from { opacity: 0; translate: 0 -4px; } }
+  @keyframes pop-in { from { opacity: 0; scale: 0.96; } }
+  @keyframes pop-out { to { opacity: 0; scale: 0.98; } }
+  @keyframes drawer-in { from { translate: -100% 0; } }
+  @keyframes drawer-out { to { translate: -100% 0; } }
+  @keyframes icon-in { from { opacity: 0; rotate: -45deg; scale: 0.8; } }
+  @keyframes grow-x { from { scale: 0 1; } }
+  @keyframes grow-y { from { scale: 1 0; } }
+
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.625rem;
   --radius-xl: 0.75rem;
 }
 
+/* If --motion-fast changes, keep EXIT_MS in hooks/usePresence.ts above it. */
 :root {
+  --motion-fast: 140ms;
+  --motion-base: 200ms;
+  --motion-slow: 260ms;
+  --motion-chart: 420ms;
+
   --bg: #f8fafc;
   --fg: #0f172a;
   --surface: #ffffff;
@@ -110,5 +148,31 @@
   :focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Cards in a grid arrive one after another. The delay is capped so a long list is never slow. */
+  .stagger > * {
+    @apply animate-rise;
+  }
+  .stagger > :nth-child(2) { animation-delay: 30ms; }
+  .stagger > :nth-child(3) { animation-delay: 60ms; }
+  .stagger > :nth-child(4) { animation-delay: 90ms; }
+  .stagger > :nth-child(5) { animation-delay: 120ms; }
+  .stagger > :nth-child(n + 6) { animation-delay: 150ms; }
+}
+
+/* Durations are near zero instead of none, so code waiting for an animation to end still hears about it. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
   }
 }

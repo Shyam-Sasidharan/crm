@@ -3,6 +3,7 @@ import { createBrowserRouter } from 'react-router-dom';
 import { AppLayout } from '@/layouts/AppLayout';
 import { AuthLayout } from '@/layouts/AuthLayout';
 import { GuestRoute, PermissionRoute, ProtectedRoute, SuperAdminRoute } from '@/routes/ProtectedRoute';
+import { PageTransition } from '@/components/common/PageTransition';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const LoginPage = lazy(() => import('@/pages/auth/LoginPage'));
@@ -32,7 +33,7 @@ const NotFoundPage = lazy(() => import('@/pages/errors/NotFoundPage'));
 
 function PageLoader() {
   return (
-    <div className="space-y-4">
+    <div className="animate-fade-in space-y-4">
       <Skeleton className="h-8 w-48" />
       <Skeleton className="h-44 w-full" />
     </div>
@@ -40,7 +41,7 @@ function PageLoader() {
 }
 
 const withSuspense = (element: React.ReactNode) => (
-  <Suspense fallback={<PageLoader />}>{element}</Suspense>
+  <Suspense fallback={<PageLoader />}><PageTransition>{element}</PageTransition></Suspense>
 );
 
 export const router = createBrowserRouter([

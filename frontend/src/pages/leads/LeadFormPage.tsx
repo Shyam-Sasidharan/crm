@@ -11,6 +11,7 @@ import { DuplicateDialog } from '@/components/leads/DuplicateDialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FormField } from '@/components/forms/FormField';
+import { DialogPresence } from '@/components/ui/dialog-presence';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -159,8 +160,8 @@ function LeadForm({ lead }: { lead: Lead | null }) {
         <Button type="button" variant="outline" onClick={() => navigate(lead ? `/leads/${lead.id}` : '/leads')}>Cancel</Button>
         <Button type="submit" isLoading={isSaving} disabled={incomplete}>{lead ? 'Save changes' : 'Create lead'}</Button>
       </div>
-      {duplicates && <DuplicateDialog result={duplicates} isSaving={isSaving} onClose={clearDuplicates}
-        onOverride={(reason) => save({ ...(payload as LeadInput), override_duplicate: true, duplicate_override_reason: reason })} />}
+      <DialogPresence>{duplicates && <DuplicateDialog result={duplicates} isSaving={isSaving} onClose={clearDuplicates}
+        onOverride={(reason) => save({ ...(payload as LeadInput), override_duplicate: true, duplicate_override_reason: reason })} />}</DialogPresence>
     </form>
   );
 }

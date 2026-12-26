@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 import { getApiErrorMessage } from '@/utils/errors';
 import { dateRange, PRESETS, titleCase, type Preset } from '@/utils/leads';
 
@@ -44,16 +45,16 @@ export default function LeadDashboardPage() {
       {invalid && <p role="alert" className="text-sm font-medium text-danger">The From date must be before the To date.</p>}
       {summary.isError ? <ErrorState message={getApiErrorMessage(summary.error)} onRetry={() => summary.refetch()} /> : (
         <>
-          <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+          <dl className="stagger grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
             {CARDS.map(([key, label]) => (
-              <Card key={key} className="p-4">
+              <Card key={key} className="p-4 transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-sm">
                 <dt className="text-xs text-muted-foreground">{label}</dt>
-                <dd className="mt-1 text-2xl font-semibold">{data ? `${data.metrics[key]}${key === 'qualification_rate' ? '%' : ''}` : <Skeleton className="h-8 w-16" />}</dd>
+                <dd className="mt-1 text-2xl font-semibold">{data ? <span className="inline-block animate-fade-in">{data.metrics[key]}{key === 'qualification_rate' && '%'}</span> : <Skeleton className="h-8 w-16" />}</dd>
               </Card>
             ))}
           </dl>
           {data && (
-            <>
+            <div className={cn('animate-rise space-y-5 transition-opacity', summary.isPlaceholderData && 'opacity-60 delay-150')}>
               <Card>
                 <CardHeader><CardTitle>New leads per day</CardTitle></CardHeader>
                 <CardContent><Trend points={data.trend} /></CardContent>
@@ -74,7 +75,7 @@ export default function LeadDashboardPage() {
                     <table className="w-full text-sm">
                       <thead><tr className="border-b border-border text-left text-muted-foreground">{['Name', 'Held now', 'New assignments', 'Contacted', 'Qualified', 'Disqualified', 'Not contacted'].map((name) => <th key={name} scope="col" className="p-2 font-medium">{name}</th>)}</tr></thead>
                       <tbody>{data.staff_performance.map((person) => (
-                        <tr key={person.id} className="border-b border-border last:border-0">
+                        <tr key={person.id} className="border-b border-border transition-colors last:border-0 hover:bg-surface-muted/50">
                           <th scope="row" className="p-2 text-left font-medium">{person.name}</th>
                           {[person.currently_assigned, person.new_assignments, person.contacted, person.qualified, person.disqualified, person.uncontacted].map((value, index) => <td key={index} className="p-2 tabular-nums">{value}</td>)}
                         </tr>
@@ -96,7 +97,7 @@ export default function LeadDashboardPage() {
                   ) : <p className="text-sm text-muted-foreground">No leads in this period.</p>}
                 </CardContent>
               </Card>
-            </>
+            </div>
           )}
         </>
       )}
@@ -110,12 +111,14 @@ function Trend({ points }: { points: LeadDashboard['trend'] }) {
   const max = Math.max(...days.map((day) => day.total));
   return (
     <>
-      <div aria-hidden="true" className="flex h-36 items-end gap-0.5 border-b border-border">
+      <div aria-hidden="true" className="h-36 border-b border-border">
+        <div key={`${days[0].date}/${days.length}`} className="flex h-full origin-bottom animate-grow-y items-end gap-0.5">
         {days.map((day) => (
-          <div key={day.date} title={`${day.date}: ${day.total}`} className="group relative flex h-full min-w-0 flex-1 items-end justify-center hover:bg-surface-muted">
+          <div key={day.date} title={`${day.date}: ${day.total}`} className="group relative flex h-full min-w-0 flex-1 items-end justify-center transition-colors hover:bg-surface-muted">
             <div className="w-full max-w-6 rounded-t bg-primary" style={{ height: `${(day.total / max) * 100}%` }} />
           </div>
         ))}
+        </div>
       </div>
       <div aria-hidden="true" className="mt-1 flex justify-between text-xs text-muted-foreground"><span>{days[0].date}</span><span>Busiest day: {max}</span><span>{days[days.length - 1].date}</span></div>
       <details className="mt-3 text-sm">

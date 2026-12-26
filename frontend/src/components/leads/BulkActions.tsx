@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { StatusReasonDialog } from '@/components/leads/StatusReasonDialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DialogPresence } from '@/components/ui/dialog-presence';
 import { Select } from '@/components/ui/select';
 import { getApiErrorMessage } from '@/utils/errors';
 import { PRIORITIES, titleCase } from '@/utils/leads';
@@ -55,7 +56,7 @@ export function BulkActions({ selected, allMatching, total, filters, statuses, p
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-md bg-surface-muted p-2 text-sm" role="region" aria-label="Bulk actions">
+    <div className="animate-panel-in flex flex-wrap items-center gap-2 rounded-md bg-surface-muted p-2 text-sm" role="region" aria-label="Bulk actions">
       <span className="font-medium">{count} selected</span>
       {!allMatching && total > selected.length && <Button size="sm" variant="ghost" onClick={onSelectAllMatching}>Select all {total} matching</Button>}
       {hasPermission('leads.change_priority') && (
@@ -99,10 +100,10 @@ export function BulkActions({ selected, allMatching, total, filters, statuses, p
         isLoading={mutation.isPending}
         onConfirm={() => pending && mutation.mutate(pending)}
       />
-      {disqualify && (
+      <DialogPresence>{disqualify && (
         <StatusReasonDialog status={disqualify} isSaving={mutation.isPending} onClose={() => setDisqualify(null)}
           onConfirm={(extra) => mutation.mutate({ operation: 'status', payload: { lead_status_id: disqualify.id, ...extra }, label: '' })} />
-      )}
+      )}</DialogPresence>
       {result && (
         <Dialog open onOpenChange={(open) => { if (!open) { setResult(null); onDone(); } }}>
           <DialogContent>
