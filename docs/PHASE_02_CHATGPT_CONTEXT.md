@@ -155,3 +155,11 @@ The dedicated lead browser workflow covers real login, lead creation, qualificat
 ## Acceptance boundary
 
 Engineering verification is substantially complete, but Phase 2 is not manually approved. Do not begin Phase 3 until the user explicitly approves Phase 2. Do not claim production readiness from this file alone.
+
+## Final defect-closure addendum
+
+The final defect-resolution sprint added explicit accessible labels and state to shared form fields, corrected import controls, navigation overlay semantics, account/avatar accessible names, and contrast. The reference-viewport axe scan now records zero findings in `evidence/phase2/axe-serious-findings.json`. Advanced lead filters are organization-scoped and URL-synchronized. An isolated `crm:benchmark-leads` command is available and refuses to run outside `testing` or against any database other than `crm_e2e_testing`; it rolls back synthetic datasets after measurement. See [PHASE_02_FINAL_DEFECT_CLOSURE.md](PHASE_02_FINAL_DEFECT_CLOSURE.md) for the closure record and remaining manual acceptance boundary.
+
+## Superseded on 26 December 2026
+
+The test counts, remaining work and evidence above are history. For the current state read the [audit report](PHASE_02_FULL_AUDIT_REPORT.md) first. Phase 2 still awaits the owner's explicit approval, and Phase 3 has not started.

@@ -64,9 +64,10 @@ class DashboardController extends Controller
         $leadMetrics = null;
         if ($actor->can('leads.view')) {
             $leadQuery = Lead::query()->whereNull('archived_at');
-            if ($scopedOrgId !== null) $leadQuery->where('organization_id', $scopedOrgId);
+            // Same scope as the lead pages, so these figures always agree with them.
+            $leadQuery->where('organization_id', $this->orgContext->id() ?? $actor->organization_id);
             if (! $actor->can('leads.view_all')) $leadQuery->where(fn ($q) => $q->where('assigned_to', $actor->id)->orWhere('created_by', $actor->id));
-            $leadMetrics = ['total_active' => (clone $leadQuery)->count(), 'new' => (clone $leadQuery)->whereHas('status', fn ($q) => $q->where('slug','new'))->count(), 'unassigned' => (clone $leadQuery)->whereNull('assigned_to')->count(), 'qualified' => (clone $leadQuery)->whereHas('status', fn ($q) => $q->where('lifecycle_category','qualified'))->count()];
+            $leadMetrics = ['total_active' => (clone $leadQuery)->count(), 'new' => (clone $leadQuery)->whereHas('status', fn ($q) => $q->where('lifecycle_category','new'))->count(), 'unassigned' => (clone $leadQuery)->whereNull('assigned_to')->count(), 'qualified' => (clone $leadQuery)->whereHas('status', fn ($q) => $q->where('lifecycle_category','qualified'))->count()];
         }
 
         return ApiResponse::success([

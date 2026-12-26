@@ -119,7 +119,7 @@ export const router = createBrowserRouter([
           },
           {
             path: '/leads',
-            element: withSuspense(<PermissionRoute permission="leads.view"><LeadsPage /></PermissionRoute>),
+            element: withSuspense(<PermissionRoute permission="leads.view"><LeadsPage key="all" /></PermissionRoute>),
           },
           {
             path: '/leads/dashboard',
@@ -127,11 +127,27 @@ export const router = createBrowserRouter([
           },
           {
             path: '/leads/new',
-            element: withSuspense(<PermissionRoute permission="leads.create"><LeadFormPage /></PermissionRoute>),
+            element: withSuspense(<PermissionRoute permission="leads.create"><LeadFormPage key="new" /></PermissionRoute>),
           },
           {
             path: '/leads/import',
             element: withSuspense(<PermissionRoute permission="leads.import"><LeadImportPage /></PermissionRoute>),
+          },
+          {
+            path: '/leads/mine',
+            element: withSuspense(<PermissionRoute permission="leads.view"><LeadsPage key="mine" view="mine" /></PermissionRoute>),
+          },
+          {
+            path: '/leads/unassigned',
+            element: withSuspense(<PermissionRoute permission="leads.view_all"><LeadsPage key="unassigned" view="unassigned" /></PermissionRoute>),
+          },
+          {
+            path: '/leads/archived',
+            element: withSuspense(<PermissionRoute permission="leads.archive"><LeadsPage key="archived" view="archived" /></PermissionRoute>),
+          },
+          {
+            path: '/leads/:id/edit',
+            element: withSuspense(<PermissionRoute permission="leads.update"><LeadFormPage key="edit" /></PermissionRoute>),
           },
           {
             path: '/leads/:id',

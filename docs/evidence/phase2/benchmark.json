@@ -1,0 +1,443 @@
+{
+    "measured": "In-process endpoint calls. The network and web server are not included.",
+    "environment": {
+        "php": "8.2.4",
+        "database": "10.4.27-MariaDB",
+        "os": "Windows 10.0",
+        "memory_limit": "512M"
+    },
+    "method": "One untimed warm-up, then 30 timed runs per read. Median of the middle values, P95 by nearest rank. Export: 3 runs. Import: 1 run.",
+    "finished_at": "2026-12-26T06:22:15+00:00",
+    "results": [
+        {
+            "leads": 100,
+            "reads": {
+                "list": {
+                    "matched": 100,
+                    "samples": 30,
+                    "median_ms": 18.2,
+                    "p95_ms": 23.8,
+                    "queries": 9,
+                    "peak_extra_mb": 2.2
+                },
+                "list_last_page": {
+                    "matched": 100,
+                    "samples": 30,
+                    "median_ms": 18.8,
+                    "p95_ms": 21.9,
+                    "queries": 9,
+                    "peak_extra_mb": 2.2
+                },
+                "search_name": {
+                    "matched": 11,
+                    "samples": 30,
+                    "median_ms": 16.2,
+                    "p95_ms": 17.8,
+                    "queries": 9,
+                    "peak_extra_mb": 2.2
+                },
+                "filters_combined": {
+                    "matched": 5,
+                    "samples": 30,
+                    "median_ms": 13.7,
+                    "p95_ms": 16.2,
+                    "queries": 9,
+                    "peak_extra_mb": 2
+                },
+                "sorted_by_priority": {
+                    "matched": 100,
+                    "samples": 30,
+                    "median_ms": 18.5,
+                    "p95_ms": 21.1,
+                    "queries": 9,
+                    "peak_extra_mb": 2.2
+                },
+                "list_assigned_only": {
+                    "matched": 17,
+                    "samples": 30,
+                    "median_ms": 18.9,
+                    "p95_ms": 21.8,
+                    "queries": 9,
+                    "peak_extra_mb": 2.3
+                },
+                "details": {
+                    "matched": null,
+                    "samples": 30,
+                    "median_ms": 10.8,
+                    "p95_ms": 13.4,
+                    "queries": 10,
+                    "peak_extra_mb": 2
+                },
+                "history": {
+                    "matched": null,
+                    "samples": 30,
+                    "median_ms": 10.2,
+                    "p95_ms": 12.6,
+                    "queries": 11,
+                    "peak_extra_mb": 2.1
+                },
+                "dashboard_with_staff": {
+                    "matched": 100,
+                    "samples": 30,
+                    "median_ms": 27.6,
+                    "p95_ms": 45.2,
+                    "queries": 19,
+                    "peak_extra_mb": 3.2
+                }
+            },
+            "export": {
+                "csv": {
+                    "samples": 3,
+                    "median_ms": 55.8,
+                    "p95_ms": 56.2,
+                    "queries": 10,
+                    "peak_extra_mb": 1.2,
+                    "rows": 100,
+                    "file_kb": 25.3
+                },
+                "xlsx": {
+                    "samples": 3,
+                    "median_ms": 140.7,
+                    "p95_ms": 143.6,
+                    "queries": 10,
+                    "peak_extra_mb": 19.8,
+                    "rows": 100,
+                    "file_kb": 17.4
+                }
+            },
+            "import": {
+                "csv": {
+                    "rows": 100,
+                    "file_kb": 10.8,
+                    "preview": {
+                        "samples": 1,
+                        "median_ms": 39.7,
+                        "p95_ms": 39.7,
+                        "queries": 12,
+                        "peak_extra_mb": 2.9
+                    },
+                    "confirm": {
+                        "samples": 1,
+                        "median_ms": 145.1,
+                        "p95_ms": 145.1,
+                        "queries": 109,
+                        "peak_extra_mb": 0.4
+                    },
+                    "imported": 90,
+                    "updated": 0,
+                    "skipped": 5,
+                    "failed": 5
+                },
+                "xlsx": {
+                    "rows": 100,
+                    "file_kb": 11.3,
+                    "preview": {
+                        "samples": 1,
+                        "median_ms": 89.4,
+                        "p95_ms": 89.4,
+                        "queries": 12,
+                        "peak_extra_mb": 2.2
+                    },
+                    "confirm": {
+                        "samples": 1,
+                        "median_ms": 177.3,
+                        "p95_ms": 177.3,
+                        "queries": 109,
+                        "peak_extra_mb": 0.6
+                    },
+                    "imported": 90,
+                    "updated": 0,
+                    "skipped": 5,
+                    "failed": 5
+                }
+            }
+        },
+        {
+            "leads": 1000,
+            "reads": {
+                "list": {
+                    "matched": 1000,
+                    "samples": 30,
+                    "median_ms": 20.3,
+                    "p95_ms": 25.3,
+                    "queries": 9,
+                    "peak_extra_mb": 2.2
+                },
+                "list_last_page": {
+                    "matched": 1000,
+                    "samples": 30,
+                    "median_ms": 22.1,
+                    "p95_ms": 24.8,
+                    "queries": 9,
+                    "peak_extra_mb": 2.2
+                },
+                "search_name": {
+                    "matched": 111,
+                    "samples": 30,
+                    "median_ms": 25.1,
+                    "p95_ms": 30.5,
+                    "queries": 9,
+                    "peak_extra_mb": 2.3
+                },
+                "filters_combined": {
+                    "matched": 45,
+                    "samples": 30,
+                    "median_ms": 20.9,
+                    "p95_ms": 24.9,
+                    "queries": 9,
+                    "peak_extra_mb": 2.2
+                },
+                "sorted_by_priority": {
+                    "matched": 1000,
+                    "samples": 30,
+                    "median_ms": 21.2,
+                    "p95_ms": 23.6,
+                    "queries": 9,
+                    "peak_extra_mb": 2.2
+                },
+                "list_assigned_only": {
+                    "matched": 167,
+                    "samples": 30,
+                    "median_ms": 21.3,
+                    "p95_ms": 24.4,
+                    "queries": 9,
+                    "peak_extra_mb": 2.3
+                },
+                "details": {
+                    "matched": null,
+                    "samples": 30,
+                    "median_ms": 9.9,
+                    "p95_ms": 14.5,
+                    "queries": 10,
+                    "peak_extra_mb": 2
+                },
+                "history": {
+                    "matched": null,
+                    "samples": 30,
+                    "median_ms": 10.3,
+                    "p95_ms": 12.9,
+                    "queries": 11,
+                    "peak_extra_mb": 2.1
+                },
+                "dashboard_with_staff": {
+                    "matched": 1000,
+                    "samples": 30,
+                    "median_ms": 63.6,
+                    "p95_ms": 67.6,
+                    "queries": 19,
+                    "peak_extra_mb": 3.2
+                }
+            },
+            "export": {
+                "csv": {
+                    "samples": 3,
+                    "median_ms": 253.1,
+                    "p95_ms": 264.8,
+                    "queries": 16,
+                    "peak_extra_mb": 9.7,
+                    "rows": 1000,
+                    "file_kb": 254.1
+                },
+                "xlsx": {
+                    "samples": 3,
+                    "median_ms": 1235.5,
+                    "p95_ms": 1248.8,
+                    "queries": 16,
+                    "peak_extra_mb": 28.8,
+                    "rows": 1000,
+                    "file_kb": 107.6
+                }
+            },
+            "import": {
+                "csv": {
+                    "rows": 1000,
+                    "file_kb": 110.9,
+                    "preview": {
+                        "samples": 1,
+                        "median_ms": 86.7,
+                        "p95_ms": 86.7,
+                        "queries": 12,
+                        "peak_extra_mb": 2.5
+                    },
+                    "confirm": {
+                        "samples": 1,
+                        "median_ms": 1089.2,
+                        "p95_ms": 1089.2,
+                        "queries": 919,
+                        "peak_extra_mb": 1.9
+                    },
+                    "imported": 900,
+                    "updated": 0,
+                    "skipped": 50,
+                    "failed": 50
+                },
+                "xlsx": {
+                    "rows": 1000,
+                    "file_kb": 55.6,
+                    "preview": {
+                        "samples": 1,
+                        "median_ms": 488.1,
+                        "p95_ms": 488.1,
+                        "queries": 12,
+                        "peak_extra_mb": 5
+                    },
+                    "confirm": {
+                        "samples": 1,
+                        "median_ms": 1535.2,
+                        "p95_ms": 1535.2,
+                        "queries": 919,
+                        "peak_extra_mb": 5
+                    },
+                    "imported": 900,
+                    "updated": 0,
+                    "skipped": 50,
+                    "failed": 50
+                }
+            }
+        },
+        {
+            "leads": 10000,
+            "reads": {
+                "list": {
+                    "matched": 10000,
+                    "samples": 30,
+                    "median_ms": 28.8,
+                    "p95_ms": 33.2,
+                    "queries": 9,
+                    "peak_extra_mb": 2.2
+                },
+                "list_last_page": {
+                    "matched": 10000,
+                    "samples": 30,
+                    "median_ms": 50.8,
+                    "p95_ms": 56,
+                    "queries": 9,
+                    "peak_extra_mb": 2.2
+                },
+                "search_name": {
+                    "matched": 1111,
+                    "samples": 30,
+                    "median_ms": 44.2,
+                    "p95_ms": 65.4,
+                    "queries": 9,
+                    "peak_extra_mb": 2.3
+                },
+                "filters_combined": {
+                    "matched": 455,
+                    "samples": 30,
+                    "median_ms": 24.9,
+                    "p95_ms": 27.7,
+                    "queries": 9,
+                    "peak_extra_mb": 2.2
+                },
+                "sorted_by_priority": {
+                    "matched": 10000,
+                    "samples": 30,
+                    "median_ms": 40.7,
+                    "p95_ms": 51.1,
+                    "queries": 9,
+                    "peak_extra_mb": 2.2
+                },
+                "list_assigned_only": {
+                    "matched": 1667,
+                    "samples": 30,
+                    "median_ms": 29.9,
+                    "p95_ms": 32.8,
+                    "queries": 9,
+                    "peak_extra_mb": 2.3
+                },
+                "details": {
+                    "matched": null,
+                    "samples": 30,
+                    "median_ms": 10.3,
+                    "p95_ms": 14.7,
+                    "queries": 10,
+                    "peak_extra_mb": 2
+                },
+                "history": {
+                    "matched": null,
+                    "samples": 30,
+                    "median_ms": 10.9,
+                    "p95_ms": 13.9,
+                    "queries": 11,
+                    "peak_extra_mb": 2.1
+                },
+                "dashboard_with_staff": {
+                    "matched": 10000,
+                    "samples": 30,
+                    "median_ms": 314.7,
+                    "p95_ms": 368.6,
+                    "queries": 19,
+                    "peak_extra_mb": 3.6
+                }
+            },
+            "export": {
+                "csv": {
+                    "samples": 3,
+                    "median_ms": 3182.7,
+                    "p95_ms": 3188.2,
+                    "queries": 106,
+                    "peak_extra_mb": 13.6,
+                    "rows": 10000,
+                    "file_kb": 2577.2
+                },
+                "xlsx": {
+                    "samples": 3,
+                    "median_ms": 15613.2,
+                    "p95_ms": 15807.2,
+                    "queries": 106,
+                    "peak_extra_mb": 127.6,
+                    "rows": 10000,
+                    "file_kb": 1012
+                }
+            },
+            "import": {
+                "csv": {
+                    "rows": 10000,
+                    "file_kb": 1153.8,
+                    "preview": {
+                        "samples": 1,
+                        "median_ms": 620.2,
+                        "p95_ms": 620.2,
+                        "queries": 12,
+                        "peak_extra_mb": 17.2
+                    },
+                    "confirm": {
+                        "samples": 1,
+                        "median_ms": 12632.4,
+                        "p95_ms": 12632.4,
+                        "queries": 9020,
+                        "peak_extra_mb": 18.2
+                    },
+                    "imported": 9000,
+                    "updated": 0,
+                    "skipped": 500,
+                    "failed": 500
+                },
+                "xlsx": {
+                    "rows": 10000,
+                    "file_kb": 489,
+                    "preview": {
+                        "samples": 1,
+                        "median_ms": 4820.9,
+                        "p95_ms": 4820.9,
+                        "queries": 12,
+                        "peak_extra_mb": 49.2
+                    },
+                    "confirm": {
+                        "samples": 1,
+                        "median_ms": 15079.4,
+                        "p95_ms": 15079.4,
+                        "queries": 9020,
+                        "peak_extra_mb": 49.2
+                    },
+                    "imported": 9000,
+                    "updated": 0,
+                    "skipped": 500,
+                    "failed": 500
+                }
+            }
+        }
+    ],
+    "row_counts_and_files_unchanged": true
+}

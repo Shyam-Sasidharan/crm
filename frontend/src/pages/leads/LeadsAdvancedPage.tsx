@@ -1,48 +1,297 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Filter, Search, X } from 'lucide-react';
-import { leadsService } from '@/services/leads.service';
-import { usersService } from '@/services/users.service';
-import { PageHeader } from '@/components/common/PageHeader';
+import { Columns3, Filter, Plus, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import { leadsService, type LeadFilters, type LeadQuery } from '@/services/leads.service';
+import type { Lead } from '@/types';
 import { ErrorState } from '@/components/common/ErrorState';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
+import { PageHeader } from '@/components/common/PageHeader';
+import { Pagination } from '@/components/common/Pagination';
+import { BulkActions } from '@/components/leads/BulkActions';
+import { DebouncedInput } from '@/components/leads/DebouncedInput';
+import { QuickAddLeadDialog } from '@/components/leads/QuickAddLeadDialog';
+import { FormField } from '@/components/forms/FormField';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { getApiErrorMessage } from '@/utils/errors';
+import { formatDateTime } from '@/utils/format';
+import { INTEREST_LEVELS, PRIORITIES, saveBlob, titleCase } from '@/utils/leads';
 
-export default function LeadsAdvancedPage() {
+type View = 'all' | 'mine' | 'unassigned' | 'archived';
+const VIEWS: Record<View, { title: string; description: string; filters: LeadFilters }> = {
+  all: { title: 'Leads', description: 'Search, filter and manage business enquiries.', filters: {} },
+  mine: { title: 'My leads', description: 'Leads assigned to you.', filters: { mine: 1 } },
+  unassigned: { title: 'Unassigned leads', description: 'Leads waiting for an owner.', filters: { unassigned: 1 } },
+  archived: { title: 'Archived leads', description: 'Archived leads are hidden everywhere else. Open one to restore it.', filters: { archived: 1 } },
+};
+const MORE_FILTERS = ['interest_level', 'interest_id', 'country_code', 'state', 'city', 'created_from', 'created_to', 'contacted_from', 'contacted_to', 'budget_min', 'budget_max', 'budget_currency'] as const;
+const FILTER_KEYS = ['search', 'priority', 'lead_status_id', 'lead_source_id', 'assigned_to', ...MORE_FILTERS] as const;
+type FilterKey = (typeof FILTER_KEYS)[number];
+const SORTS = { 'created_at.desc': 'Newest first', 'created_at.asc': 'Oldest first', 'display_name.asc': 'Name A to Z', 'display_name.desc': 'Name Z to A', 'priority.desc': 'Highest priority', 'last_contacted_at.desc': 'Recently contacted', 'last_contacted_at.asc': 'Longest since contact' };
+const PAGE_SIZES = [20, 50, 100];
+const COLUMNS = { company: 'Company', source: 'Source', status: 'Status', interests: 'Interests', priority: 'Priority', assignee: 'Assigned to', city: 'City', contacted: 'Last contacted', created: 'Created' } as const;
+type Column = keyof typeof COLUMNS;
+const DEFAULT_COLUMNS: Column[] = ['company', 'source', 'status', 'priority', 'assignee', 'created'];
+const COLUMN_KEY = 'crm.leads.columns';
+
+function savedColumns(): Column[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(COLUMN_KEY) ?? 'null');
+    return Array.isArray(saved) ? saved.filter((key): key is Column => key in COLUMNS) : DEFAULT_COLUMNS;
+  } catch {
+    return DEFAULT_COLUMNS;
+  }
+}
+
+export default function LeadsAdvancedPage({ view = 'all' }: { view?: View }) {
+  const { hasPermission, timezone, paginationSize } = useAuth();
   const [params, setParams] = useSearchParams();
-  const [selected, setSelected] = useState<number[]>([]);
-  const client = useQueryClient();
-  const filters = useMemo(() => ({
-    search: params.get('search') ?? '', priority: params.get('priority') ?? '',
-    lead_status_id: params.get('status') ? Number(params.get('status')) : undefined,
-    lead_source_id: params.get('source') ? Number(params.get('source')) : undefined,
-    assigned_to: params.get('assigned_to') ? Number(params.get('assigned_to')) : undefined,
-    unassigned: params.get('unassigned') === '1', interest_level: params.get('interest_level') ?? '',
-    interest_id: params.get('interest_id') ? Number(params.get('interest_id')) : undefined,
-    country_code: params.get('country_code') ?? '', state: params.get('state') ?? '', city: params.get('city') ?? '',
-    created_from: params.get('created_from') ?? '', created_to: params.get('created_to') ?? '',
-    contacted_from: params.get('contacted_from') ?? '', contacted_to: params.get('contacted_to') ?? '',
-    budget_min: params.get('budget_min') ? Number(params.get('budget_min')) : undefined, budget_max: params.get('budget_max') ? Number(params.get('budget_max')) : undefined, budget_currency: params.get('budget_currency') ?? '',
-    sort: params.get('sort') ?? 'created_at', direction: (params.get('direction') as 'asc'|'desc') || 'desc',
-    archived: params.get('archived') === '1', per_page: Number(params.get('per_page') || 20),
-  }), [params]);
-  const list = useQuery({ queryKey: ['leads', filters], queryFn: () => leadsService.list(filters) });
-  const sources = useQuery({ queryKey: ['lead-sources'], queryFn: leadsService.sources });
-  const statuses = useQuery({ queryKey: ['lead-statuses'], queryFn: leadsService.statuses });
-  const interests = useQuery({ queryKey: ['lead-interests'], queryFn: leadsService.interests });
-  const users = useQuery({ queryKey: ['lead-assignees'], queryFn: () => usersService.list({ per_page: 100, status: 'active' }) });
-  const bulk = useMutation({ mutationFn: ({ operation, value }: { operation: 'archive' | 'priority' | 'status' | 'assign'; value?: string }) => leadsService.bulk(operation, { lead_ids: selected, ...(operation === 'priority' ? { priority: value } : operation === 'status' ? { lead_status_id: Number(value) } : operation === 'assign' ? { assigned_to: Number(value) } : {}) }), onSuccess: () => { setSelected([]); client.invalidateQueries({ queryKey: ['leads'] }); } });
-  const download = async (format: 'csv' | 'xlsx') => { const blob = await leadsService.export(filters, format); const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = `leads.${format}`; anchor.click(); URL.revokeObjectURL(url); };
-  const setFilter = (key: string, value: string) => { const next = new URLSearchParams(params); if (value) next.set(key, value); else next.delete(key); setParams(next); };
-  useEffect(() => {
-    // Keep selections limited to the currently visible result set after a filter changes.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSelected(current => current.filter(id => list.data?.data.some(lead => lead.id === id)));
-  }, [list.data]);
-  const allSelected = Boolean(list.data?.data.length) && list.data?.data.every(lead => selected.includes(lead.id));
-  const activeFilter = Object.entries(filters).some(([key, value]) => !['search', 'per_page', 'sort', 'direction', 'archived'].includes(key) && value !== '' && value !== undefined && value !== false);
-  return <div className="space-y-5"><PageHeader title="Leads" description="Search, filter, and manage business enquiries." /><Card><CardContent className="space-y-3 p-4"><div className="flex flex-wrap gap-3"><div className="relative min-w-[240px] flex-1"><Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input className="pl-9" placeholder="Search name, email, phone, company..." value={filters.search} onChange={e => setFilter('search', e.target.value)} /></div><select aria-label="Filter by priority" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={filters.priority} onChange={e => setFilter('priority', e.target.value)}><option value="">All priorities</option>{['low', 'medium', 'high', 'urgent'].map(value => <option key={value} value={value}>{value}</option>)}</select><select aria-label="Filter by status" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={params.get('status') ?? ''} onChange={e => setFilter('status', e.target.value)}><option value="">All statuses</option>{statuses.data?.map(status => <option key={status.id} value={status.id}>{status.name}</option>)}</select><select aria-label="Filter by source" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={params.get('source') ?? ''} onChange={e => setFilter('source', e.target.value)}><option value="">All sources</option>{sources.data?.map(source => <option key={source.id} value={source.id}>{source.name}</option>)}</select><select aria-label="Filter by assignee" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={params.get('assigned_to') ?? ''} onChange={e => setFilter('assigned_to', e.target.value)}><option value="">All assignees</option>{users.data?.data.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</select><select aria-label="Filter by interest level" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={params.get('interest_level') ?? ''} onChange={e => setFilter('interest_level', e.target.value)}><option value="">All interest levels</option>{['cold', 'warm', 'hot', 'unknown'].map(v => <option key={v}>{v}</option>)}</select><select aria-label="Filter by interest" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={params.get('interest_id') ?? ''} onChange={e => setFilter('interest_id', e.target.value)}><option value="">All interests</option>{interests.data?.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</select><Input aria-label="Country" className="w-24" placeholder="Country" value={params.get('country_code') ?? ''} onChange={e => setFilter('country_code', e.target.value.toUpperCase())} /><Input aria-label="State" className="w-28" placeholder="State" value={params.get('state') ?? ''} onChange={e => setFilter('state', e.target.value)} /><Input aria-label="City" className="w-28" placeholder="City" value={params.get('city') ?? ''} onChange={e => setFilter('city', e.target.value)} /><Input aria-label="Created from" type="date" value={params.get('created_from') ?? ''} onChange={e => setFilter('created_from', e.target.value)} /><Input aria-label="Created to" type="date" value={params.get('created_to') ?? ''} onChange={e => setFilter('created_to', e.target.value)} /><Input aria-label="Minimum budget" type="number" placeholder="Min budget" value={params.get('budget_min') ?? ''} onChange={e => setFilter('budget_min', e.target.value)} /><Input aria-label="Maximum budget" type="number" placeholder="Max budget" value={params.get('budget_max') ?? ''} onChange={e => setFilter('budget_max', e.target.value)} /><Input aria-label="Budget currency" className="w-24" maxLength={3} placeholder="Currency" value={params.get('budget_currency') ?? ''} onChange={e => setFilter('budget_currency', e.target.value.toUpperCase())} /><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={filters.unassigned} onChange={e => setFilter('unassigned', e.target.checked ? '1' : '')} />Unassigned</label><Button variant={filters.archived ? 'default' : 'outline'} onClick={() => setFilter('archived', filters.archived ? '' : '1')}><Filter className="mr-2 h-4 w-4" />{filters.archived ? 'Archived' : 'Active'}</Button><select aria-label="Sort leads" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={filters.sort} onChange={e => setFilter('sort', e.target.value)}><option value="created_at">Newest</option><option value="display_name">Name</option><option value="priority">Priority</option><option value="last_contacted_at">Last contacted</option></select><select aria-label="Page size" className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={String(filters.per_page)} onChange={e => setFilter('per_page', e.target.value)}><option value="20">20/page</option><option value="50">50/page</option><option value="100">100/page</option></select><Button variant="outline" onClick={() => download('csv')}>Export CSV</Button><Button variant="outline" onClick={() => download('xlsx')}>Export XLSX</Button>{(activeFilter || filters.search || filters.archived) && <Button variant="ghost" onClick={() => setParams({})}><X className="mr-2 h-4 w-4" />Clear</Button>}</div>{selected.length > 0 && <div className="flex flex-wrap items-center gap-2 rounded-md bg-muted p-2 text-sm"><span>{selected.length} selected</span><select aria-label="Bulk priority" className="h-9 rounded border bg-background px-2" onChange={e => e.target.value && bulk.mutate({ operation: 'priority', value: e.target.value })}><option value="">Priority…</option>{['low', 'medium', 'high', 'urgent'].map(v => <option key={v}>{v}</option>)}</select><select aria-label="Bulk status" className="h-9 rounded border bg-background px-2" onChange={e => e.target.value && bulk.mutate({ operation: 'status', value: e.target.value })}><option value="">Status…</option>{statuses.data?.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select><select aria-label="Bulk assignment" className="h-9 rounded border bg-background px-2" onChange={e => e.target.value && bulk.mutate({ operation: 'assign', value: e.target.value })}><option value="">Assign…</option>{users.data?.data.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select><Button size="sm" variant="outline" onClick={() => bulk.mutate({ operation: 'archive' })} disabled={bulk.isPending}>Archive</Button><Button size="sm" variant="ghost" onClick={() => setSelected([])}>Clear selection</Button></div>}</CardContent></Card>{list.isError ? <ErrorState onRetry={() => list.refetch()} /> : <Card><CardContent className="p-0"><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-4"><input aria-label="Select all leads" type="checkbox" checked={allSelected} onChange={e => setSelected(e.target.checked ? (list.data?.data.map(lead => lead.id) ?? []) : [])} /></th><th className="p-4">Lead</th><th className="p-4">Company</th><th className="p-4">Source</th><th className="p-4">Status</th><th className="p-4">Priority</th><th className="p-4">Assigned</th></tr></thead><tbody>{list.data?.data.map(lead => <tr key={lead.id} className="border-b last:border-0"><td className="p-4"><input aria-label={`Select ${lead.display_name}`} type="checkbox" checked={selected.includes(lead.id)} onChange={e => setSelected(current => e.target.checked ? [...current, lead.id] : current.filter(id => id !== lead.id))} /></td><td className="p-4"><Link className="font-medium text-primary hover:underline" to={`/leads/${lead.id}`}>{lead.display_name}</Link><div className="text-xs text-muted-foreground">{lead.lead_number}<br />{lead.email || lead.phone || 'No contact yet'}</div></td><td className="p-4">{lead.company_name || '—'}</td><td className="p-4">{lead.source?.name || '—'}</td><td className="p-4"><Badge>{lead.status?.name || '—'}</Badge></td><td className="p-4 capitalize">{lead.priority}</td><td className="p-4">{lead.assignee?.name || 'Unassigned'}</td></tr>)}{!list.data?.data.length && <tr><td colSpan={7} className="p-10 text-center text-muted-foreground">No leads found.</td></tr>}</tbody></table></div></CardContent></Card>}</div>;
+  const [columns, setColumns] = useState<Column[]>(savedColumns);
+  const [showColumns, setShowColumns] = useState(false);
+  const [showMore, setShowMore] = useState(() => MORE_FILTERS.some((key) => params.has(key)));
+  const [quickAdd, setQuickAdd] = useState(false);
+  const [selection, setSelection] = useState<{ scope: string; ids: number[]; allMatching: boolean }>({ scope: '', ids: [], allMatching: false });
+
+  const filters = useMemo<LeadFilters>(() => ({
+    ...Object.fromEntries(FILTER_KEYS.filter((key) => params.get(key)).map((key) => [key, params.get(key)])),
+    ...VIEWS[view].filters,
+  }), [params, view]);
+  const sort = (params.get('sort') ?? '') in SORTS ? params.get('sort')! : 'created_at.desc';
+  const perPage = Number(params.get('per_page')) || (paginationSize <= 100 ? paginationSize : 20);
+  const query: LeadQuery = { ...filters, sort: sort.split('.')[0], direction: sort.split('.')[1], page: Number(params.get('page')) || 1, per_page: perPage };
+
+  const list = useQuery({ queryKey: ['leads', query], queryFn: () => leadsService.list(query), placeholderData: keepPreviousData });
+  const sources = useQuery({ queryKey: ['lead-config', 'sources'], queryFn: leadsService.sources });
+  const statuses = useQuery({ queryKey: ['lead-config', 'statuses'], queryFn: leadsService.statuses });
+  const interests = useQuery({ queryKey: ['lead-config', 'interests'], queryFn: leadsService.interests, enabled: showMore });
+  const canPickPeople = hasPermission('leads.assign');
+  const people = useQuery({ queryKey: ['lead-assignees'], queryFn: leadsService.assignableUsers, enabled: canPickPeople });
+
+  // A selection belongs to the filters it was made under, so changing them drops it.
+  const scope = JSON.stringify(filters);
+  const selected = selection.scope === scope ? selection.ids : [];
+  const allMatching = selection.scope === scope && selection.allMatching;
+  const select = (ids: number[], all = false) => setSelection({ scope, ids, allMatching: all });
+
+  const setParam = (key: string, value: string) => setParams((current) => {
+    const next = new URLSearchParams(current);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    if (key !== 'page') next.delete('page');
+    return next;
+  }, { replace: key !== 'page' });
+  const exporting = useMutation({
+    mutationFn: async (format: 'csv' | 'xlsx') => saveBlob(await leadsService.export({ ...filters, sort: query.sort, direction: query.direction, ...(selected.length && !allMatching ? { ids: selected } : {}) }, format), `leads.${format}`),
+    onSuccess: () => toast.success('Export downloaded.'),
+    onError: async (error) => toast.error(await blobErrorMessage(error)),
+  });
+
+  const rows = list.data?.data ?? [];
+  const total = list.data?.meta.total ?? 0;
+  const pageSelected = rows.length > 0 && rows.every((lead) => allMatching || selected.includes(lead.id));
+  const activeFilters = FILTER_KEYS.filter((key) => params.get(key));
+  const moreCount = MORE_FILTERS.filter((key) => params.get(key)).length;
+  const canBulk = view !== 'archived' && hasPermission('leads.bulk');
+  const canSelect = canBulk || hasPermission('leads.export');
+  const text = (key: FilterKey, label: string, props: Partial<React.ComponentProps<typeof DebouncedInput>> = {}, upper = false) => (
+    <FormField label={label}><DebouncedInput {...props} value={params.get(key) ?? ''} onCommit={(value) => setParam(key, upper ? value.toUpperCase() : value)} /></FormField>
+  );
+  const date = (key: FilterKey, label: string) => <FormField label={label}><Input type="date" value={params.get(key) ?? ''} onChange={(event) => setParam(key, event.target.value)} /></FormField>;
+  const choice = (key: FilterKey, label: string, all: string, options: Array<[string | number, string]>) => (
+    <div className="w-full sm:w-44">
+      <Select aria-label={label} value={params.get(key) ?? ''} onChange={(event) => setParam(key, event.target.value)}>
+        <option value="">{all}</option>
+        {options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+      </Select>
+    </div>
+  );
+  const names = (items?: Array<{ id: number; name: string }>): Array<[number, string]> => items?.map((item) => [item.id, item.name]) ?? [];
+  const cell: Record<Column, (lead: Lead) => React.ReactNode> = {
+    company: (lead) => lead.company_name || '—',
+    source: (lead) => lead.source?.name || '—',
+    status: (lead) => <Badge variant={lead.status?.lifecycle_category === 'disqualified' ? 'neutral' : 'default'}>{lead.status?.name ?? '—'}</Badge>,
+    interests: (lead) => lead.interests?.map((item) => item.name).join(', ') || '—',
+    priority: (lead) => titleCase(lead.priority),
+    assignee: (lead) => lead.assignee?.name || 'Unassigned',
+    city: (lead) => lead.city || '—',
+    contacted: (lead) => (lead.last_contacted_at ? formatDateTime(lead.last_contacted_at, timezone) : 'Not yet'),
+    created: (lead) => formatDateTime(lead.created_at, timezone),
+  };
+  const shown = (Object.keys(COLUMNS) as Column[]).filter((key) => columns.includes(key));
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title={VIEWS[view].title}
+        description={VIEWS[view].description}
+        actions={
+          <>
+            {hasPermission('leads.export') && (
+              <>
+                <Button variant="outline" size="sm" disabled={exporting.isPending || !total} onClick={() => exporting.mutate('csv')}>Export CSV</Button>
+                <Button variant="outline" size="sm" disabled={exporting.isPending || !total} onClick={() => exporting.mutate('xlsx')}>Export XLSX</Button>
+              </>
+            )}
+            {view !== 'archived' && hasPermission('leads.create') && (
+              <>
+                <Button variant="outline" size="sm" onClick={() => setQuickAdd(true)}>Quick add</Button>
+                <Button size="sm" asChild><Link to="/leads/new"><Plus className="h-4 w-4" />Create lead</Link></Button>
+              </>
+            )}
+          </>
+        }
+      />
+      {view === 'all' && <Summary />}
+      <Card>
+        <CardContent className="space-y-3 p-4">
+          <div className="flex flex-wrap gap-2">
+            <div className="w-full lg:w-72">
+              <DebouncedInput type="search" aria-label="Search leads" placeholder="Search name, email, phone, company..." value={params.get('search') ?? ''} onCommit={(value) => setParam('search', value)} />
+            </div>
+            {choice('lead_status_id', 'Filter by status', 'All statuses', names(statuses.data))}
+            {choice('lead_source_id', 'Filter by source', 'All sources', names(sources.data))}
+            {choice('priority', 'Filter by priority', 'All priorities', PRIORITIES.map((value) => [value, titleCase(value)]))}
+            {view === 'all' && canPickPeople && choice('assigned_to', 'Filter by assignee', 'All assignees', names(people.data))}
+            <div className="w-full sm:w-52">
+              <Select aria-label="Sort leads" value={sort} onChange={(event) => setParam('sort', event.target.value)}>
+                {Object.entries(SORTS).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+              </Select>
+            </div>
+            <Button variant="outline" aria-expanded={showMore} aria-controls="more-lead-filters" onClick={() => setShowMore(!showMore)}><Filter className="h-4 w-4" />More filters{moreCount > 0 && ` (${moreCount})`}</Button>
+            <Button variant="outline" aria-expanded={showColumns} aria-controls="lead-columns" onClick={() => setShowColumns(!showColumns)}><Columns3 className="h-4 w-4" />Columns</Button>
+            {activeFilters.length > 0 && <Button variant="ghost" onClick={() => setParams({}, { replace: true })}><X className="h-4 w-4" />Clear filters</Button>}
+          </div>
+          {showMore && (
+            <div id="more-lead-filters" className="grid gap-3 border-t border-border pt-3 sm:grid-cols-2 lg:grid-cols-4">
+              <FormField label="Interest level">
+                <Select value={params.get('interest_level') ?? ''} onChange={(event) => setParam('interest_level', event.target.value)}>
+                  <option value="">Any</option>
+                  {INTEREST_LEVELS.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
+                </Select>
+              </FormField>
+              <FormField label="Service interest">
+                <Select value={params.get('interest_id') ?? ''} onChange={(event) => setParam('interest_id', event.target.value)}>
+                  <option value="">Any</option>
+                  {names(interests.data).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+                </Select>
+              </FormField>
+              {text('city', 'City')}
+              {text('state', 'State')}
+              {text('country_code', 'Country code', { maxLength: 2, placeholder: 'IN' }, true)}
+              {text('budget_min', 'Budget from', { type: 'number', min: 0 })}
+              {text('budget_max', 'Budget to', { type: 'number', min: 0 })}
+              {text('budget_currency', 'Budget currency', { maxLength: 3, placeholder: 'INR' }, true)}
+              {date('created_from', 'Created from')}
+              {date('created_to', 'Created to')}
+              {date('contacted_from', 'Last contacted from')}
+              {date('contacted_to', 'Last contacted to')}
+            </div>
+          )}
+          {showColumns && (
+            <fieldset id="lead-columns" className="border-t border-border pt-3">
+              <legend className="sr-only">Columns to show</legend>
+              <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                {(Object.keys(COLUMNS) as Column[]).map((key) => (
+                  <label key={key} className="flex items-center gap-2">
+                    <input type="checkbox" checked={columns.includes(key)} onChange={(event) => {
+                      const next = event.target.checked ? [...columns, key] : columns.filter((item) => item !== key);
+                      setColumns(next);
+                      localStorage.setItem(COLUMN_KEY, JSON.stringify(next));
+                    }} />
+                    {COLUMNS[key]}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          {(selected.length > 0 || allMatching) && (canBulk ? (
+            <BulkActions selected={selected} allMatching={allMatching} total={total} filters={filters} statuses={statuses.data ?? []} people={people.data ?? []}
+              onSelectAllMatching={() => select(selected, true)} onDone={() => select([])} />
+          ) : (
+            <div className="flex items-center gap-2 text-sm"><span>{selected.length} selected for export</span><Button size="sm" variant="ghost" onClick={() => select([])}>Clear selection</Button></div>
+          ))}
+        </CardContent>
+      </Card>
+      {list.isError ? <ErrorState message={getApiErrorMessage(list.error)} onRetry={() => list.refetch()} /> : (
+        <Card>
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Lead list" aria-busy={list.isFetching}>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-muted-foreground">
+                  {canSelect && <th scope="col" className="w-10 p-3"><input type="checkbox" aria-label="Select all leads on this page" checked={pageSelected} disabled={!rows.length}
+                    onChange={(event) => select(event.target.checked ? [...new Set([...selected, ...rows.map((lead) => lead.id)])] : selected.filter((id) => !rows.some((lead) => lead.id === id)))} /></th>}
+                  <th scope="col" className="p-3 font-medium">Lead</th>
+                  {shown.map((key) => <th key={key} scope="col" className="whitespace-nowrap p-3 font-medium">{COLUMNS[key]}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {list.isPending && Array.from({ length: 5 }, (_, index) => <tr key={index}><td colSpan={shown.length + 2} className="p-3"><Skeleton className="h-8 w-full" /></td></tr>)}
+                {rows.map((lead) => (
+                  <tr key={lead.id} className="border-b border-border last:border-0 hover:bg-surface-muted/50">
+                    {canSelect && <td className="p-3"><input type="checkbox" aria-label={`Select ${lead.display_name}`} checked={allMatching || selected.includes(lead.id)}
+                      onChange={(event) => {
+                        const base = allMatching ? rows.map((row) => row.id) : selected;
+                        select(event.target.checked ? [...base, lead.id] : base.filter((id) => id !== lead.id));
+                      }} /></td>}
+                    <td className="min-w-44 p-3">
+                      <Link className="font-medium text-primary underline-offset-2 hover:underline" to={`/leads/${lead.id}`}>{lead.display_name}</Link>
+                      <div className="text-xs text-muted-foreground">{lead.lead_number}<br />{lead.email || lead.phone || 'No contact yet'}</div>
+                    </td>
+                    {shown.map((key) => <td key={key} className="whitespace-nowrap p-3">{cell[key](lead)}</td>)}
+                  </tr>
+                ))}
+                {!list.isPending && !rows.length && (
+                  <tr><td colSpan={shown.length + 2} className="p-10 text-center text-muted-foreground">{activeFilters.length ? 'No leads match these filters.' : 'No leads here yet.'}</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          {list.data && total > 0 && (
+            <>
+              <Pagination meta={list.data.meta} onPageChange={(page) => setParam('page', String(page))} />
+              <div className="flex items-center justify-end gap-2 px-4 pb-3 text-xs text-muted-foreground">
+                <span>Leads per page</span>
+                <div className="w-20"><Select aria-label="Leads per page" value={String(perPage)} onChange={(event) => setParam('per_page', event.target.value)}>
+                  {[...new Set([...PAGE_SIZES, perPage])].sort((a, b) => a - b).map((size) => <option key={size} value={size}>{size}</option>)}
+                </Select></div>
+              </div>
+            </>
+          )}
+        </Card>
+      )}
+      {quickAdd && <QuickAddLeadDialog onClose={() => setQuickAdd(false)} />}
+    </div>
+  );
+}
+
+function Summary() {
+  const summary = useQuery({ queryKey: ['leads-dashboard', {}], queryFn: () => leadsService.dashboard() });
+  const metrics = summary.data?.metrics;
+  if (summary.isError) return null;
+  return (
+    <dl aria-label="All active leads" className="grid grid-cols-3 gap-3 rounded-lg border border-border bg-surface p-4 lg:grid-cols-6">
+      {([['Active', 'total_active'], ['New', 'new'], ['Assigned', 'assigned'], ['Unassigned', 'unassigned'], ['Qualified', 'qualified'], ['Disqualified', 'disqualified']] as const).map(([label, key]) => (
+        <div key={key}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="text-xl font-semibold">{metrics?.[key] ?? '–'}</dd></div>
+      ))}
+    </dl>
+  );
+}
+
+/** Downloads ask for a blob, so an error message arrives as a blob too. */
+async function blobErrorMessage(error: unknown): Promise<string> {
+  const body = (error as { response?: { data?: unknown } }).response?.data;
+  if (body instanceof Blob) {
+    try {
+      return (JSON.parse(await body.text()) as { message?: string }).message ?? getApiErrorMessage(error);
+    } catch {
+      return getApiErrorMessage(error);
+    }
+  }
+  return getApiErrorMessage(error);
 }

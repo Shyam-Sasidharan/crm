@@ -26,8 +26,9 @@ class Lead extends Model
     public function source(): BelongsTo { return $this->belongsTo(LeadSource::class, 'lead_source_id'); }
     public function status(): BelongsTo { return $this->belongsTo(LeadStatus::class, 'lead_status_id'); }
     public function assignee(): BelongsTo { return $this->belongsTo(User::class, 'assigned_to'); }
+    public function disqualificationReason(): BelongsTo { return $this->belongsTo(LeadDisqualificationReason::class, 'disqualification_reason_id'); }
     public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
-    public function interests(): BelongsToMany { return $this->belongsToMany(LeadInterest::class, 'lead_interest_assignments'); }
+    public function interests(): BelongsToMany { return $this->belongsToMany(LeadInterest::class, 'lead_interest_assignments')->withTimestamps(); }
     public function assignments(): HasMany { return $this->hasMany(LeadAssignment::class); }
     public function statusHistory(): HasMany { return $this->hasMany(LeadStatusHistory::class); }
     public function notes(): HasMany { return $this->hasMany(LeadNote::class); }
