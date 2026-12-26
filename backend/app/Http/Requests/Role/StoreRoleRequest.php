@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Role;
 
+use App\Support\PermissionRegistry;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreRoleRequest extends FormRequest
 {
@@ -21,7 +23,7 @@ class StoreRoleRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:255'],
             'organization_id' => ['nullable', 'integer', 'exists:organizations,id'],
             'permissions' => ['sometimes', 'array'],
-            'permissions.*' => ['string', 'exists:permissions,name'],
+            'permissions.*' => ['string', Rule::in(PermissionRegistry::allPermissions())],
         ];
     }
 }

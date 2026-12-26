@@ -77,6 +77,21 @@ class AdminSafetyGuard
         }
     }
 
+    /**
+     * @param  list<string>  $permissionNames
+     */
+    public function ensureKeepsLockedPermissions(Role $role, array $permissionNames): void
+    {
+        $removed = array_diff($role->lockedPermissions(), $permissionNames);
+        if ($removed === []) {
+            return;
+        }
+
+        throw new ConflictException($role->isSuperAdminRole()
+            ? 'The Super Admin role always has every permission. Its permissions cannot be removed.'
+            : "The {$role->name} role must keep these essential permissions: ".implode(', ', $removed).'.');
+    }
+
     public function ensureCanDeleteRole(Role $role): void
     {
         if ($role->is_system) {

@@ -143,6 +143,37 @@ final class PermissionRegistry
     }
 
     /**
+     * Permissions a role can never lose. Super Admin always holds everything. Organization Admin
+     * keeps what is needed to sign in and administer an organization's people and roles.
+     *
+     * @return list<string>
+     */
+    public static function lockedPermissions(string $systemRoleName): array
+    {
+        return match ($systemRoleName) {
+            self::SUPER_ADMIN_ROLE => self::allPermissions(),
+            self::ORG_ADMIN_ROLE => [
+                'dashboard.view',
+                'users.view',
+                'users.create',
+                'users.update',
+                'users.deactivate',
+                'users.assign_roles',
+                'roles.view',
+                'roles.create',
+                'roles.update',
+                'roles.delete',
+                'permissions.view',
+                'permissions.assign',
+                'profile.view',
+                'profile.update',
+                'profile.change_password',
+            ],
+            default => [],
+        };
+    }
+
+    /**
      * Default system roles for Phase 1.
      *
      * @return list<array{name: string, scope: RoleScope, description: string, permissions: list<string>}>

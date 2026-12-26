@@ -169,7 +169,8 @@ export default function UsersPage() {
         email: values.email,
         phone: values.phone || null,
         status: values.status,
-        ...(hasPermission('users.assign_roles') ? { roles: [values.role] } : {}),
+        // Sent only when changed, so saving a phone number never rewrites someone's roles.
+        ...(hasPermission('users.assign_roles') && values.role !== editingUser?.roles?.[0]?.name ? { roles: [values.role] } : {}),
       }),
     onSuccess: () => {
       toast.success('User updated successfully.');
@@ -201,9 +202,17 @@ export default function UsersPage() {
     onError: (err) => toast.error(getApiErrorMessage(err)),
   });
 
-  const assignableRoles = (rolesQuery.data ?? []).filter(
-    (r) => currentUser?.is_super_admin || r.scope !== 'platform',
-  );
+  // A Super Admin receives the roles of every organization, but a user can only hold shared roles
+  // and those of their own organization.
+  const rolesFor = (organizationId: number | null) =>
+    (rolesQuery.data ?? []).filter(
+      (r) =>
+        (currentUser?.is_super_admin || r.scope !== 'platform') &&
+        (r.organization_id === null || r.organization_id === organizationId),
+    );
+  const selectedOrganization = createForm.watch('organization_id');
+  const createRoles = rolesFor(selectedOrganization ? Number(selectedOrganization) : (currentUser?.organization_id ?? null));
+  const editRoles = rolesFor(editingUser?.organization_id ?? null);
 
   const openEdit = (target: User) => {
     setEditingUser(target);
@@ -240,6 +249,17 @@ export default function UsersPage() {
         </div>
       ),
     },
+    ...(currentUser?.is_super_admin
+      ? [
+          {
+            key: 'organization',
+            header: 'Organization',
+            render: (u: User) => (
+              <span className="text-xs text-muted-foreground">{u.organization?.name ?? 'Platform'}</span>
+            ),
+          },
+        ]
+      : []),
     {
       key: 'phone',
       header: 'Phone',
@@ -362,9 +382,9 @@ export default function UsersPage() {
               }}
             >
               <option value="">All roles</option>
-              {(rolesQuery.data ?? []).map((r) => (
-                <option key={r.id} value={r.name}>
-                  {r.name}
+              {Array.from(new Set((rolesQuery.data ?? []).map((r) => r.name))).map((name) => (
+                <option key={name} value={name}>
+                  {name}
                 </option>
               ))}
             </Select>
@@ -424,7 +444,13 @@ export default function UsersPage() {
 
             {currentUser?.is_super_admin && (
               <FormField label="Organization" htmlFor="u-org">
-                <Select id="u-org" {...createForm.register('organization_id')}>
+                <Select
+                  id="u-org"
+                  {...createForm.register('organization_id', {
+                    // The chosen role may belong to the previous organization.
+                    onChange: () => createForm.setValue('role', 'Viewer'),
+                  })}
+                >
                   <option value="">Platform / Default</option>
                   {(orgsQuery.data?.data ?? []).map((o) => (
                     <option key={o.id} value={o.id}>
@@ -437,7 +463,7 @@ export default function UsersPage() {
 
             <FormField label="Role" htmlFor="u-role" error={createForm.formState.errors.role?.message} required>
               <Select id="u-role" {...createForm.register('role')}>
-                {assignableRoles.map((r) => (
+                {createRoles.map((r) => (
                   <option key={r.id} value={r.name}>
                     {r.name}
                   </option>
@@ -512,7 +538,7 @@ export default function UsersPage() {
             {hasPermission('users.assign_roles') && (
               <FormField label="Role" htmlFor="eu-role" error={editForm.formState.errors.role?.message} required>
                 <Select id="eu-role" {...editForm.register('role')}>
-                  {assignableRoles.map((r) => (
+                  {editRoles.map((r) => (
                     <option key={r.id} value={r.name}>
                       {r.name}
                     </option>

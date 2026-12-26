@@ -117,9 +117,12 @@ export interface RoleRef {
 
 export interface Role extends RoleRef {
   organization_id: number | null;
+  organization?: { id: number; name: string } | null;
   description: string | null;
   users_count?: number;
   permissions: string[];
+  /** Permissions this role can never lose. */
+  locked_permissions?: string[];
   created_at: string;
   updated_at: string;
 }

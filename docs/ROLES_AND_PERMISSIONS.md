@@ -4,6 +4,25 @@
 
 All system roles are seeded idempotently by `Database\Seeders\RolePermissionSeeder` with `is_system = true`. System roles cannot be deleted or modified by organization administrators.
 
+## Who can change what
+
+| Role | Super Admin | Organization administrators |
+| --- | --- | --- |
+| Super Admin | Description only. It always holds every permission. | Not visible |
+| Organization Admin | Description and permissions, except the essential ones below | View only |
+| Other system roles | Description and permissions | View only |
+| Shared custom roles (all organizations) | Everything | View only |
+| Custom roles of an organization | Everything, in every organization | Everything, in their own organization |
+
+- System roles can never be renamed or deleted.
+- Organization Admin always keeps `dashboard.view`, all `users.*`, `roles.*`, `permissions.*` and `profile.*` permissions (`PermissionRegistry::lockedPermissions`).
+- `organizations.create` and `organizations.deactivate` belong to Super Admin only.
+- System roles are shared, so a change applies to every organization.
+
+## Adding a permission for a new module
+
+Add it to `PermissionRegistry::groups()`, and to the default roles that should have it. Super Admin can use it at once. The database row is created when `RolePermissionSeeder` runs, or when a Super Admin first saves a role's permissions. Existing default roles receive only the new permission. Changes an administrator made earlier are kept.
+
 | Role | Scope | Summary |
 | --- | --- | --- |
 | **Super Admin** | `platform` | Full platform-wide access across all organizations. |

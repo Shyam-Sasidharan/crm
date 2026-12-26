@@ -13,6 +13,10 @@ use Illuminate\Support\Collection;
 
 class RoleAuthorizationService
 {
+    public function __construct(private readonly PermissionSynchronizer $synchronizer)
+    {
+    }
+
     /**
      * Validate that the actor is authorized to assign every requested role name
      * to a user belonging to $targetOrganizationId.
@@ -85,6 +89,9 @@ class RoleAuthorizationService
         if (empty($permissionNames)) {
             return collect();
         }
+
+        // A permission added by a new module may not have its database row yet.
+        $this->synchronizer->ensureRegistered();
 
         $permissions = Permission::query()
             ->where('guard_name', 'web')

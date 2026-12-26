@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Support\PermissionRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -55,7 +56,9 @@ class UserResource extends JsonResource
             'roles' => $roles,
             'permissions' => $this->when(
                 $this->includePermissions,
-                fn () => $this->getAllPermissions()->pluck('name')->values()->all()
+                fn () => $this->isSuperAdmin()
+                    ? PermissionRegistry::allPermissions()
+                    : $this->getAllPermissions()->pluck('name')->values()->all()
             ),
             'created_at' => $this->created_at?->toIso8601ZuluString(),
             'updated_at' => $this->updated_at?->toIso8601ZuluString(),

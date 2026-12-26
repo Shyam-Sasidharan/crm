@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\RoleScope;
+use App\Support\PermissionRegistry;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Permission\Models\Role as SpatieRole;
@@ -69,5 +70,18 @@ class Role extends SpatieRole
     public function isPlatformScope(): bool
     {
         return $this->scope === RoleScope::Platform;
+    }
+
+    public function isSuperAdminRole(): bool
+    {
+        return $this->is_system && $this->name === PermissionRegistry::SUPER_ADMIN_ROLE;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function lockedPermissions(): array
+    {
+        return $this->is_system ? PermissionRegistry::lockedPermissions($this->name) : [];
     }
 }

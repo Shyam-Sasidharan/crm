@@ -15,13 +15,13 @@ use App\Services\AuditLogger;
 use App\Services\OrganizationContext;
 use App\Services\RoleAuthorizationService;
 use App\Support\ApiResponse;
-use App\Support\PermissionRegistry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\PermissionRegistrar;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class RoleController extends Controller
 {
@@ -40,7 +40,7 @@ class RoleController extends Controller
         /** @var User $actor */
         $actor = $request->user();
 
-        $query = Role::query()->with('permissions')->withCount('users');
+        $query = Role::query()->with(['permissions', 'organization'])->withCount('users');
 
         if (! $actor->isSuperAdmin()) {
             $query->visibleToOrganization((int) $actor->organization_id);
@@ -67,9 +67,12 @@ class RoleController extends Controller
         $actor = $request->user();
         $data = $request->validated();
 
-        $targetOrgId = $actor->isSuperAdmin()
-            ? ($data['organization_id'] ?? $this->orgContext->id())
-            : $actor->organization_id;
+        // A Super Admin who sends organization_id: null creates a role shared by every organization.
+        $targetOrgId = match (true) {
+            ! $actor->isSuperAdmin() => $actor->organization_id,
+            array_key_exists('organization_id', $data) => $data['organization_id'],
+            default => $this->orgContext->id(),
+        };
 
         $this->ensureUniqueRoleName($data['name'], $targetOrgId);
 
@@ -98,7 +101,7 @@ class RoleController extends Controller
             }
 
             app(PermissionRegistrar::class)->forgetCachedPermissions();
-            $role->load('permissions')->loadCount('users');
+            $role->load(['permissions', 'organization'])->loadCount('users');
 
             $this->auditLogger->log(
                 action: AuditAction::RoleCreated,
@@ -127,7 +130,7 @@ class RoleController extends Controller
     {
         Gate::authorize('view', $role);
 
-        $role->load('permissions')->loadCount('users');
+        $role->load(['permissions', 'organization'])->loadCount('users');
 
         return ApiResponse::success(
             (new RoleResource($role))->resolve(),
@@ -142,6 +145,10 @@ class RoleController extends Controller
         /** @var User $actor */
         $actor = $request->user();
         $data = $request->validated();
+
+        if ((array_key_exists('name', $data) || array_key_exists('description', $data)) && ! $actor->can('roles.update')) {
+            throw new AccessDeniedHttpException('You do not have permission to edit role details.');
+        }
 
         $oldValues = [
             'name' => $role->name,
@@ -160,14 +167,15 @@ class RoleController extends Controller
         $permissions = null;
         if (array_key_exists('permissions', $data)) {
             Gate::authorize('permissions.assign');
-            if (in_array($role->name, [PermissionRegistry::SUPER_ADMIN_ROLE, PermissionRegistry::ORG_ADMIN_ROLE], true) && $role->is_system) {
-                return ApiResponse::error('Critical administrator role permissions are protected.', 409);
+            $this->safetyGuard->ensureKeepsLockedPermissions($role, $data['permissions']);
+            // Super Admin holds every permission by definition, so there is nothing to change.
+            if (! $role->isSuperAdminRole()) {
+                $permissions = $this->roleAuth->resolveAssignablePermissions(
+                    $actor,
+                    $data['permissions'],
+                    $role->scope,
+                );
             }
-            $permissions = $this->roleAuth->resolveAssignablePermissions(
-                $actor,
-                $data['permissions'],
-                $role->scope,
-            );
         }
 
         DB::transaction(function () use ($role, $data, $permissions, $oldValues, $actor, $request) {
@@ -197,7 +205,7 @@ class RoleController extends Controller
             }
 
             app(PermissionRegistrar::class)->forgetCachedPermissions();
-            $role->load('permissions')->loadCount('users');
+            $role->load(['permissions', 'organization'])->loadCount('users');
 
             $this->auditLogger->log(
                 action: AuditAction::RoleUpdated,
@@ -254,12 +262,10 @@ class RoleController extends Controller
     {
         $exists = Role::query()
             ->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($name))])
-            ->where(function ($q) use ($organizationId) {
-                $q->whereNull('organization_id');
-                if ($organizationId !== null) {
-                    $q->orWhere('organization_id', $organizationId);
-                }
-            })
+            // A shared role is visible in every organization, so its name must be free in all of them.
+            ->when($organizationId !== null, fn ($q) => $q->where(fn ($scope) => $scope
+                ->whereNull('organization_id')
+                ->orWhere('organization_id', $organizationId)))
             ->when($ignoreId !== null, fn ($q) => $q->where('id', '!=', $ignoreId))
             ->exists();
 
