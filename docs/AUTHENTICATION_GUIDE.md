@@ -10,7 +10,7 @@ The application uses **Laravel Sanctum cookie-based SPA authentication** (first-
 2. **Session Enforcement**: Every protected request passes through `auth:sanctum` and `active` (`EnsureUserIsActive`). Deactivated accounts lose access immediately even with an existing session cookie.
 3. **Logout**: `POST /api/v1/auth/logout` logs the event, invalidates the session, regenerates the CSRF token, and the frontend clears its entire TanStack Query cache.
 4. **Password Policy**: Minimum 12 characters containing uppercase letters, lowercase letters, and numbers. Confirmed on change/reset/activation.
-5. **User Invitation & Activation**: Administrators create invited users (`send_invitation: true`). A 64-character cryptographic token is emailed; only its SHA-256 hash is stored in `users.invitation_token_hash` with a configurable expiration (`48` hours default).
+5. **User Invitation & Activation**: Administrators create invited users (`send_invitation: true`). A 64-character cryptographic token is emailed; only its SHA-256 hash is stored in `users.invitation_token_hash` with a configurable expiration (`48` hours default). See [Account email](EMAIL_DELIVERY.md) for the whole workflow.
 6. **Public Self-Registration**: Disabled by default (`AUTH_PUBLIC_REGISTRATION=false`). No public registration route exists.
 
 ## Configuration

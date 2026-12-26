@@ -4,15 +4,22 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\SendUserInvitationAction;
 use App\Enums\AuditAction;
+use App\Enums\EmailDeliveryStatus;
 use App\Enums\UserStatus;
+use App\Exceptions\ConflictException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserRequest;
 use App\Http\Requests\User\UpdateUserStatusRequest;
 use App\Http\Resources\UserResource;
+use App\Models\EmailDelivery;
 use App\Models\User;
+use App\Notifications\VerifyEmailNotification;
+use App\Notifications\WelcomeNotification;
 use App\Services\AdminSafetyGuard;
 use App\Services\AuditLogger;
+use App\Services\Mail\AccountMailer;
+use App\Services\Mail\MailSettings;
 use App\Services\OrganizationContext;
 use App\Services\RoleAuthorizationService;
 use App\Support\ApiResponse;
@@ -32,6 +39,8 @@ class UserController extends Controller
         private readonly AdminSafetyGuard $safetyGuard,
         private readonly SendUserInvitationAction $sendInvitation,
         private readonly AuditLogger $auditLogger,
+        private readonly AccountMailer $mailer,
+        private readonly MailSettings $mailSettings,
     ) {
     }
 
@@ -39,7 +48,7 @@ class UserController extends Controller
     {
         Gate::authorize('viewAny', User::class);
 
-        $query = User::query()->with(['organization', 'roles']);
+        $query = User::query()->with($this->relations());
 
         if (! $this->orgContext->isPlatformScope() && $this->orgContext->id() !== null) {
             $query->where('organization_id', $this->orgContext->id());
@@ -106,7 +115,8 @@ class UserController extends Controller
                 'phone' => $data['phone'] ?? null,
                 'password' => $sendInvitation ? Str::random(40) : $data['password'],
                 'status' => $initialStatus,
-                'email_verified_at' => $sendInvitation ? null : now(),
+                // Only the person can prove that they own the address.
+                'email_verified_at' => null,
             ]);
 
             $user->syncRoles($roles);
@@ -129,18 +139,19 @@ class UserController extends Controller
                 request: $request,
             );
 
-            if ($sendInvitation) {
-                $this->sendInvitation->execute($user, $actor);
-            }
-
             return $user;
         });
 
+        // Sent after the account is saved, so a mail problem never loses the new user.
+        $delivery = $sendInvitation
+            ? $this->sendInvitation->execute($user, $actor)
+            : $this->mailer->send($user, new WelcomeNotification($user->organization?->name ?? (string) config('crm.default_organization_name')));
+
         return ApiResponse::created(
-            (new UserResource($user))->resolve(),
+            $this->present($user, $delivery),
             $sendInvitation
-                ? 'User created and invitation email sent.'
-                : 'User created successfully.',
+                ? $this->outcome($delivery, 'User created and invitation email sent.', 'User created, but the invitation email was not sent.')
+                : $this->outcome($delivery, 'User created and welcome email sent.', 'User created, but the welcome email was not sent.'),
         );
     }
 
@@ -148,7 +159,7 @@ class UserController extends Controller
     {
         Gate::authorize('view', $user);
 
-        $user->load(['organization', 'roles']);
+        $user->load($this->relations());
 
         return ApiResponse::success(
             (new UserResource($user))->resolve(),
@@ -183,6 +194,7 @@ class UserController extends Controller
 
         if (isset($data['status']) && $data['status'] !== $user->status->value) {
             Gate::authorize('updateStatus', $user);
+            $this->ensureStatusAllowed($user, $data['status']);
             if ($data['status'] !== UserStatus::Active->value) {
                 $this->safetyGuard->ensureCanDeactivate($user, $actor);
             }
@@ -206,9 +218,20 @@ class UserController extends Controller
         $effectiveRoles = $rolesToSync ?? $user->roles;
         abort_if($newOrgId === null && ! $effectiveRoles->contains('name', PermissionRegistry::SUPER_ADMIN_ROLE), 422, 'Organization users must belong to an organization.');
 
-        DB::transaction(function () use ($user, $data, $newOrgId, $rolesToSync, $oldSnapshot, $actor, $request) {
+        $emailChanged = isset($data['email']) && $data['email'] !== $user->email;
+
+        DB::transaction(function () use ($user, $data, $newOrgId, $rolesToSync, $oldSnapshot, $actor, $request, $emailChanged) {
             $fields = array_intersect_key($data, array_flip(['name', 'email', 'phone', 'status']));
             $fields['organization_id'] = $newOrgId;
+
+            if ($emailChanged) {
+                // Links sent to the old address must stop working, and the new address is not proven yet.
+                DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+                $fields['email_verified_at'] = null;
+            }
+            if ($emailChanged || ($data['status'] ?? null) === UserStatus::Inactive->value) {
+                $fields += ['invitation_token_hash' => null, 'invitation_expires_at' => null];
+            }
 
             $user->fill($fields)->save();
 
@@ -246,6 +269,17 @@ class UserController extends Controller
             );
         });
 
+        if ($emailChanged && $user->status !== UserStatus::Inactive) {
+            $delivery = $user->status === UserStatus::Pending
+                ? $this->sendInvitation->execute($user, $actor)
+                : $this->sendVerification($user, $actor, $request);
+
+            return ApiResponse::success(
+                $this->present($user, $delivery),
+                $this->outcome($delivery, 'User updated. An email was sent to the new address.', 'User updated, but the email to the new address was not sent.'),
+            );
+        }
+
         return ApiResponse::success(
             (new UserResource($user))->resolve(),
             'User updated successfully.',
@@ -261,11 +295,19 @@ class UserController extends Controller
         $newStatus = $request->validated('status');
         $oldStatus = $user->status->value;
 
+        if ($newStatus !== $oldStatus) {
+            $this->ensureStatusAllowed($user, $newStatus);
+        }
         if ($newStatus !== UserStatus::Active->value && $newStatus !== $oldStatus) {
             $this->safetyGuard->ensureCanDeactivate($user, $actor);
         }
 
-        $user->forceFill(['status' => $newStatus])->save();
+        $user->forceFill([
+            'status' => $newStatus,
+            // An outstanding invitation must not outlive a deactivation.
+            'invitation_token_hash' => null,
+            'invitation_expires_at' => null,
+        ])->save();
         $user->load(['organization', 'roles']);
 
         $this->auditLogger->log(
@@ -288,17 +330,106 @@ class UserController extends Controller
     {
         Gate::authorize('resendInvitation', $user);
 
-        if ($user->status === UserStatus::Active && $user->email_verified_at !== null) {
-            return ApiResponse::error('This user account is already active.', 409);
+        if (! $user->awaitingSetup()) {
+            return ApiResponse::error('This account is already set up, so it does not need an invitation.', 409);
+        }
+        if ($user->status === UserStatus::Inactive) {
+            Gate::authorize('updateStatus', $user);
+            $user->forceFill(['status' => UserStatus::Pending->value])->save();
         }
 
-        $user->load('organization');
-        $this->sendInvitation->execute($user, $request->user());
+        $delivery = $this->sendInvitation->execute($user, $request->user());
 
         return ApiResponse::success(
-            (new UserResource($user->fresh(['organization', 'roles'])))->resolve(),
-            'Invitation email resent successfully.',
+            $this->present($user, $delivery),
+            $this->outcome($delivery, 'Invitation email sent. Earlier links no longer work.', 'The invitation email was not sent.'),
         );
+    }
+
+    public function revokeInvitation(Request $request, User $user): JsonResponse
+    {
+        Gate::authorize('resendInvitation', $user);
+
+        if (! $user->awaitingSetup() || $user->invitation_token_hash === null) {
+            return ApiResponse::error('This user has no outstanding invitation.', 409);
+        }
+
+        $user->forceFill(['invitation_token_hash' => null, 'invitation_expires_at' => null])->save();
+        $this->auditLogger->log(
+            action: AuditAction::UserInvitationRevoked,
+            actor: $request->user(),
+            subject: $user,
+            newValues: ['email' => $user->email],
+            organizationId: $user->organization_id,
+            request: $request,
+        );
+
+        return ApiResponse::success(
+            (new UserResource($user->load($this->relations())))->resolve(),
+            'Invitation revoked. The link no longer works.',
+        );
+    }
+
+    public function resendVerification(Request $request, User $user): JsonResponse
+    {
+        Gate::authorize('update', $user);
+
+        if (! $user->isActive() || $user->hasVerifiedEmail()) {
+            return ApiResponse::error('Only active accounts with an unconfirmed email address can receive this email.', 409);
+        }
+
+        $delivery = $this->sendVerification($user, $request->user(), $request);
+
+        return ApiResponse::success(
+            $this->present($user, $delivery),
+            $this->outcome($delivery, 'Verification email sent.', 'The verification email was not sent.'),
+        );
+    }
+
+    /** Accounts become active only through the invitation, and pending only by sending one. */
+    private function ensureStatusAllowed(User $user, string $status): void
+    {
+        if ($status === UserStatus::Pending->value) {
+            throw new ConflictException('An account becomes pending only when an invitation is sent.');
+        }
+        if ($status === UserStatus::Active->value && $user->awaitingSetup()) {
+            throw new ConflictException('This person has not set up the account yet. Send the invitation again; the account becomes active when they accept it.');
+        }
+    }
+
+    private function sendVerification(User $user, ?User $actor, Request $request): EmailDelivery
+    {
+        $delivery = $this->mailer->send($user, new VerifyEmailNotification());
+        $accepted = $delivery->status === EmailDeliveryStatus::Accepted;
+        $this->auditLogger->log(
+            action: $accepted ? AuditAction::UserVerificationSent : AuditAction::UserVerificationFailed,
+            actor: $actor,
+            subject: $user,
+            newValues: ['email' => $user->email] + ($accepted ? [] : ['reason' => $delivery->error]),
+            organizationId: $user->organization_id,
+            request: $request,
+        );
+
+        return $delivery;
+    }
+
+    /** @return list<string> */
+    private function relations(): array
+    {
+        return $this->mailSettings->ready() ? ['organization', 'roles', 'latestEmail'] : ['organization', 'roles'];
+    }
+
+    /** @return array<string, mixed> */
+    private function present(User $user, EmailDelivery $delivery): array
+    {
+        $user->load(['organization', 'roles'])->setRelation('latestEmail', $delivery);
+
+        return (new UserResource($user))->resolve();
+    }
+
+    private function outcome(EmailDelivery $delivery, string $sent, string $notSent): string
+    {
+        return $delivery->status === EmailDeliveryStatus::Accepted ? $sent : "{$notSent} {$delivery->error}";
     }
 
     /**

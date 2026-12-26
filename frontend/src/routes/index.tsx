@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { AppLayout } from '@/layouts/AppLayout';
 import { AuthLayout } from '@/layouts/AuthLayout';
-import { GuestRoute, PermissionRoute, ProtectedRoute } from '@/routes/ProtectedRoute';
+import { GuestRoute, PermissionRoute, ProtectedRoute, SuperAdminRoute } from '@/routes/ProtectedRoute';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const LoginPage = lazy(() => import('@/pages/auth/LoginPage'));
@@ -10,12 +10,15 @@ const ForgotPasswordPage = lazy(() => import('@/pages/auth/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('@/pages/auth/ResetPasswordPage'));
 const AcceptInvitationPage = lazy(() => import('@/pages/auth/AcceptInvitationPage'));
 
+const VerifyEmailPage = lazy(() => import('@/pages/auth/VerifyEmailPage'));
+
 const DashboardPage = lazy(() => import('@/pages/dashboard/DashboardPage'));
 const OrganizationsPage = lazy(() => import('@/pages/organizations/OrganizationsPage'));
 const UsersPage = lazy(() => import('@/pages/users/UsersPage'));
 const RolesPage = lazy(() => import('@/pages/roles/RolesPage'));
 const AuditLogsPage = lazy(() => import('@/pages/audit-logs/AuditLogsPage'));
 const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'));
+const EmailSettingsPage = lazy(() => import('@/pages/settings/EmailSettingsPage'));
 const ProfilePage = lazy(() => import('@/pages/profile/ProfilePage'));
 const LeadsPage = lazy(() => import('@/pages/leads/LeadsAdvancedPage'));
 const LeadDetailsActionsPage = lazy(() => import('@/pages/leads/LeadDetailsActionsPage'));
@@ -54,6 +57,11 @@ export const router = createBrowserRouter([
         ],
       },
     ],
+  },
+  // Open to everyone: the person may or may not be signed in when they follow the emailed link.
+  {
+    element: <AuthLayout />,
+    children: [{ path: '/verify-email', element: withSuspense(<VerifyEmailPage />) }],
   },
   {
     element: <ProtectedRoute />,
@@ -108,6 +116,10 @@ export const router = createBrowserRouter([
                 <SettingsPage />
               </PermissionRoute>,
             ),
+          },
+          {
+            path: '/settings/email',
+            element: withSuspense(<SuperAdminRoute><EmailSettingsPage /></SuperAdminRoute>),
           },
           {
             path: '/profile',

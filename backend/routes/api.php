@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\MailSettingsController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\PermissionController;
 use App\Http\Controllers\Api\V1\ProfileController;
@@ -69,7 +70,9 @@ Route::prefix('v1')->group(function () {
             Route::get('/{user}', [UserController::class, 'show']);
             Route::patch('/{user}', [UserController::class, 'update']);
             Route::patch('/{user}/status', [UserController::class, 'updateStatus']);
-            Route::post('/{user}/resend-invitation', [UserController::class, 'resendInvitation']);
+            Route::post('/{user}/resend-invitation', [UserController::class, 'resendInvitation'])->middleware('throttle:account-email');
+            Route::post('/{user}/revoke-invitation', [UserController::class, 'revokeInvitation']);
+            Route::post('/{user}/resend-verification', [UserController::class, 'resendVerification'])->middleware('throttle:account-email');
         });
 
         // Roles & Permissions
@@ -96,6 +99,9 @@ Route::prefix('v1')->group(function () {
             Route::patch('/', [SettingsController::class, 'update']);
             Route::post('/logo', [SettingsController::class, 'uploadLogo']);
             Route::delete('/logo', [SettingsController::class, 'deleteLogo']);
+            Route::get('/mail', [MailSettingsController::class, 'show']);
+            Route::put('/mail', [MailSettingsController::class, 'update']);
+            Route::post('/mail/test', [MailSettingsController::class, 'test'])->middleware('throttle:account-email');
         });
 
         // Audit logs (read-only)

@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
   Building2,
   ClipboardList,
+  Mail,
   LayoutDashboard,
   UserRoundSearch,
   Settings,
@@ -20,6 +21,7 @@ export interface NavItem {
   to: string;
   icon: LucideIcon;
   permission?: string;
+  superAdminOnly?: boolean;
 }
 
 export interface NavSection {
@@ -87,6 +89,12 @@ export const navigationSections: NavSection[] = [
         to: '/settings',
         icon: Settings,
         permission: 'settings.view',
+      },
+      {
+        label: 'Email / SMTP',
+        to: '/settings/email',
+        icon: Mail,
+        superAdminOnly: true,
       },
       {
         label: 'My Profile',

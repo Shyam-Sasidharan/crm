@@ -53,6 +53,13 @@ class UserResource extends JsonResource
             'last_login_at' => $this->last_login_at?->toIso8601ZuluString(),
             'invitation_sent_at' => $this->invitation_sent_at?->toIso8601ZuluString(),
             'invitation_pending' => $this->invitation_token_hash !== null && $this->invitation_expires_at?->isFuture(),
+            'invitation_expires_at' => $this->invitation_expires_at?->toIso8601ZuluString(),
+            'invitation_status' => $this->invitationStatus(),
+            // Mail server problems are shown only to people who can act on them.
+            'last_email' => $this->when(
+                $this->relationLoaded('latestEmail') && $request->user()?->can('users.update'),
+                fn () => $this->latestEmail?->summary(),
+            ),
             'roles' => $roles,
             'permissions' => $this->when(
                 $this->includePermissions,

@@ -140,6 +140,15 @@ export interface PermissionGroup {
   permissions: PermissionItem[];
 }
 
+export interface EmailDelivery {
+  type: string;
+  recipient: string;
+  /** "accepted" means the mail server took it, not that it reached the inbox. */
+  status: 'accepted' | 'failed' | 'not_sent';
+  error: string | null;
+  created_at: string | null;
+}
+
 export interface User {
   id: number;
   organization_id: number | null;
@@ -155,6 +164,11 @@ export interface User {
   last_login_at: string | null;
   invitation_sent_at: string | null;
   invitation_pending: boolean;
+  invitation_expires_at?: string | null;
+  /** Null once the person has set up the account. */
+  invitation_status?: 'sent' | 'expired' | 'revoked' | 'not_sent' | null;
+  /** Result of the latest account email. Present only for people who may edit users. */
+  last_email?: EmailDelivery | null;
   roles: RoleRef[];
   permissions?: string[];
   created_at: string;

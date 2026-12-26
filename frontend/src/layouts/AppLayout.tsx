@@ -33,6 +33,7 @@ const routeLabels: Record<string, string> = {
   '/users': 'User Management',
   '/roles': 'Roles & Permissions',
   '/audit-logs': 'Audit Logs',
+  '/settings/email': 'Email / SMTP',
   '/settings': 'Organization Settings',
   '/profile': 'My Profile',
   '/leads': 'Leads',
@@ -65,10 +66,10 @@ export function AppLayout() {
       navigationSections
         .map((section) => ({
           ...section,
-          items: section.items.filter((item) => !item.permission || hasPermission(item.permission)),
+          items: section.items.filter((item) => (!item.superAdminOnly || user?.is_super_admin) && (!item.permission || hasPermission(item.permission))),
         }))
         .filter((section) => section.items.length > 0),
-    [hasPermission],
+    [hasPermission, user?.is_super_admin],
   );
 
   const logoUrl = settings?.general?.logo_url ?? user?.organization?.logo_url ?? null;
@@ -101,7 +102,7 @@ export function AppLayout() {
               <NavLink
                 key={item.to}
                 to={item.to}
-                end={item.to === '/' || item.to === '/leads'}
+                end={item.to === '/' || item.to === '/leads' || item.to === '/settings'}
                 title={collapsed && !isMobile ? item.label : undefined}
                 className={({ isActive }) =>
                   cn(

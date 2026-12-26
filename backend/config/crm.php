@@ -12,6 +12,11 @@ return [
         'invitation_expire_hours' => (int) env('AUTH_INVITATION_EXPIRE_HOURS', 48),
     ],
 
+    'mail' => [
+        // Seconds to wait for the mail server before a send counts as failed.
+        'timeout' => (int) env('CRM_MAIL_TIMEOUT', 15),
+    ],
+
     'defaults' => [
         'country' => env('CRM_DEFAULT_COUNTRY', 'IN'),
         'state' => env('CRM_DEFAULT_STATE', 'Karnataka'),

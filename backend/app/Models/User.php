@@ -5,12 +5,14 @@ namespace App\Models;
 use App\Enums\UserStatus;
 use App\Notifications\ResetPasswordNotification;
 use App\Notifications\VerifyEmailNotification;
+use App\Services\Mail\AccountMailer;
 use App\Support\PermissionRegistry;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
@@ -106,6 +108,35 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasRole(PermissionRegistry::ORG_ADMIN_ROLE);
     }
 
+    /**
+     * @return HasOne<EmailDelivery, $this>
+     */
+    public function latestEmail(): HasOne
+    {
+        return $this->hasOne(EmailDelivery::class)->latestOfMany();
+    }
+
+    /** True until an invited person has chosen a password. Such an account must never be switched on by hand. */
+    public function awaitingSetup(): bool
+    {
+        return $this->status === UserStatus::Pending
+            || ($this->status === UserStatus::Inactive
+                && $this->invitation_sent_at !== null
+                && $this->email_verified_at === null
+                && $this->last_login_at === null);
+    }
+
+    /** @return 'sent'|'expired'|'revoked'|'not_sent'|null  Null when the account is already set up. */
+    public function invitationStatus(): ?string
+    {
+        return match (true) {
+            ! $this->awaitingSetup() => null,
+            $this->invitation_token_hash !== null => $this->invitation_expires_at?->isFuture() ? 'sent' : 'expired',
+            $this->invitation_sent_at !== null => 'revoked',
+            default => 'not_sent',
+        };
+    }
+
     public function getAvatarUrlAttribute(): ?string
     {
         if (! $this->avatar_path) {
@@ -117,11 +148,11 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function sendPasswordResetNotification($token): void
     {
-        $this->notify(new ResetPasswordNotification($token));
+        app(AccountMailer::class)->send($this, new ResetPasswordNotification($token));
     }
 
     public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new VerifyEmailNotification());
+        app(AccountMailer::class)->send($this, new VerifyEmailNotification());
     }
 }

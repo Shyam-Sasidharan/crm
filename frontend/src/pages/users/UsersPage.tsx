@@ -3,9 +3,10 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { Mail, Pencil, Plus, Power } from 'lucide-react';
+import { Ban, Mail, MailCheck, Pencil, Plus, Power } from 'lucide-react';
 import { toast } from 'sonner';
-import { usersService } from '@/services/users.service';
+import { usersService, type EmailedUser } from '@/services/users.service';
+import { EmailStatus } from '@/components/users/EmailStatus';
 import { rolesService } from '@/services/roles.service';
 import { organizationsService } from '@/services/organizations.service';
 import { useAuth } from '@/hooks/useAuth';
@@ -89,6 +90,7 @@ export default function UsersPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [statusTarget, setStatusTarget] = useState<User | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<User | null>(null);
 
   const usersQuery = useQuery({
     queryKey: ['users', { page, per_page: paginationSize, search: debouncedSearch, role: roleFilter, status: statusFilter, sortBy, sortDir }],
@@ -136,6 +138,9 @@ export default function UsersPage() {
 
   const sendInvitation = createForm.watch('send_invitation');
 
+  const announce = ({ message, delivered }: EmailedUser) =>
+    delivered ? toast.success(message) : toast.warning(message, { duration: 12_000 });
+
   const createMutation = useMutation({
     mutationFn: (values: CreateValues) =>
       usersService.create({
@@ -149,8 +154,8 @@ export default function UsersPage() {
           ? {}
           : { password: values.password, password_confirmation: values.password_confirmation }),
       }),
-    onSuccess: (_, values) => {
-      toast.success(values.send_invitation ? 'User invited successfully.' : 'User created successfully.');
+    onSuccess: (result) => {
+      announce(result);
       qc.invalidateQueries({ queryKey: ['users'] });
       qc.invalidateQueries({ queryKey: ['dashboard'] });
       setCreateOpen(false);
@@ -172,8 +177,8 @@ export default function UsersPage() {
         // Sent only when changed, so saving a phone number never rewrites someone's roles.
         ...(hasPermission('users.assign_roles') && values.role !== editingUser?.roles?.[0]?.name ? { roles: [values.role] } : {}),
       }),
-    onSuccess: () => {
-      toast.success('User updated successfully.');
+    onSuccess: (result) => {
+      announce(result);
       qc.invalidateQueries({ queryKey: ['users'] });
       qc.invalidateQueries({ queryKey: ['dashboard'] });
       setEditingUser(null);
@@ -198,8 +203,26 @@ export default function UsersPage() {
 
   const resendMutation = useMutation({
     mutationFn: (id: number) => usersService.resendInvitation(id),
-    onSuccess: (msg) => toast.success(msg),
+    onSuccess: announce,
     onError: (err) => toast.error(getApiErrorMessage(err)),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['users'] }),
+  });
+
+  const verifyMutation = useMutation({
+    mutationFn: (id: number) => usersService.resendVerification(id),
+    onSuccess: announce,
+    onError: (err) => toast.error(getApiErrorMessage(err)),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['users'] }),
+  });
+
+  const revokeMutation = useMutation({
+    mutationFn: (id: number) => usersService.revokeInvitation(id),
+    onSuccess: (message) => {
+      toast.success(message);
+      setRevokeTarget(null);
+    },
+    onError: (err) => toast.error(getApiErrorMessage(err)),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['users'] }),
   });
 
   // A Super Admin receives the roles of every organization, but a user can only hold shared roles
@@ -284,9 +307,14 @@ export default function UsersPage() {
     },
     {
       key: 'status',
-      header: 'Status',
+      header: 'Account',
       sortable: true,
       render: (u) => <StatusBadge status={u.status} />,
+    },
+    {
+      key: 'email_status',
+      header: 'Email',
+      render: (u) => <EmailStatus user={u} timezone={timezone} />,
     },
     {
       key: 'last_login_at',
@@ -315,10 +343,11 @@ export default function UsersPage() {
       className: 'text-right',
       render: (u) => (
         <div className="flex justify-end gap-1">
-          {u.status === 'pending' && hasPermission('users.update') && (
+          {u.invitation_status && hasPermission('users.update') && (u.status === 'pending' || hasPermission('users.deactivate')) && (
             <Button
               variant="ghost"
               size="sm"
+              disabled={resendMutation.isPending}
               onClick={() => resendMutation.mutate(u.id)}
               title="Resend invitation"
               aria-label={`Resend invitation to ${u.name}`}
@@ -326,12 +355,36 @@ export default function UsersPage() {
               <Mail className="h-3.5 w-3.5" />
             </Button>
           )}
+          {(u.invitation_status === 'sent' || u.invitation_status === 'expired') && hasPermission('users.update') && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-danger hover:text-danger"
+              onClick={() => setRevokeTarget(u)}
+              title="Revoke invitation"
+              aria-label={`Revoke invitation of ${u.name}`}
+            >
+              <Ban className="h-3.5 w-3.5" />
+            </Button>
+          )}
+          {u.status === 'active' && !u.email_verified_at && hasPermission('users.update') && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={verifyMutation.isPending}
+              onClick={() => verifyMutation.mutate(u.id)}
+              title="Send verification email"
+              aria-label={`Send verification email to ${u.name}`}
+            >
+              <MailCheck className="h-3.5 w-3.5" />
+            </Button>
+          )}
           {hasPermission('users.update') && (
             <Button variant="ghost" size="sm" onClick={() => openEdit(u)} aria-label={`Edit ${u.name}`}>
               <Pencil className="h-3.5 w-3.5" />
             </Button>
           )}
-          {hasPermission('users.deactivate') && u.id !== currentUser?.id && u.status !== 'pending' && (
+          {hasPermission('users.deactivate') && u.id !== currentUser?.id && (u.status === 'active' || !u.invitation_status) && (
             <Button
               variant="ghost"
               size="sm"
@@ -477,7 +530,14 @@ export default function UsersPage() {
                 className="h-4 w-4 rounded accent-primary"
                 {...createForm.register('send_invitation')}
               />
-              <span>Send account activation invitation by email</span>
+              <span>
+                Send an invitation by email
+                <span className="block text-xs text-muted-foreground">
+                  {sendInvitation
+                    ? 'The account stays pending until the person opens the link and chooses a password.'
+                    : 'The account is active at once with your password. The person gets a welcome email to confirm the address.'}
+                </span>
+              </span>
             </label>
 
             {!sendInvitation && (
@@ -546,11 +606,15 @@ export default function UsersPage() {
                 </Select>
               </FormField>
             )}
-            <FormField label="Account status" htmlFor="eu-status">
+            <FormField
+              label="Account status"
+              htmlFor="eu-status"
+              hint={editingUser?.invitation_status ? 'Becomes active when the person accepts the invitation.' : undefined}
+            >
               <Select id="eu-status" {...editForm.register('status')}>
-                <option value="active">Active</option>
+                {editingUser?.status === 'pending' && <option value="pending">Pending</option>}
+                {!editingUser?.invitation_status && <option value="active">Active</option>}
                 <option value="inactive">Inactive</option>
-                <option value="pending">Pending</option>
               </Select>
             </FormField>
             <DialogFooter>
@@ -564,6 +628,16 @@ export default function UsersPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(revokeTarget)}
+        onOpenChange={(open) => !open && setRevokeTarget(null)}
+        title="Revoke invitation?"
+        description={`The link sent to ${revokeTarget?.email} will stop working. The account stays pending, and you can invite "${revokeTarget?.name}" again later.`}
+        confirmLabel="Revoke invitation"
+        isLoading={revokeMutation.isPending}
+        onConfirm={() => revokeTarget && revokeMutation.mutate(revokeTarget.id)}
+      />
 
       {/* Deactivate / Activate Confirmation */}
       <ConfirmDialog

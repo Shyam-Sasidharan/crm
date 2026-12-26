@@ -40,6 +40,12 @@ export function PermissionRoute({ permission, children }: PermissionRouteProps) 
   return <>{children}</>;
 }
 
+export function SuperAdminRoute({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+
+  return user?.is_super_admin ? <>{children}</> : <Navigate to="/403" replace />;
+}
+
 export function GuestRoute() {
   const { isAuthenticated, isLoading } = useAuth();
 

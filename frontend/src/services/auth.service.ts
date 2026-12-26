@@ -62,6 +62,11 @@ export const authService = {
     return data.message;
   },
 
+  async verifyEmail(id: string, hash: string, signed: { expires: string; signature: string }): Promise<string> {
+    const { data } = await api.get<ApiResponse<null>>(`/auth/verify-email/${encodeURIComponent(id)}/${encodeURIComponent(hash)}`, { params: signed });
+    return data.message;
+  },
+
   async resendVerification(): Promise<string> {
     await ensureCsrfCookie();
     const { data } = await api.post<ApiResponse<null>>('/auth/email/verification-notification');

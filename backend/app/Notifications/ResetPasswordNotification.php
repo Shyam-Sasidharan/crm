@@ -2,39 +2,33 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
-class ResetPasswordNotification extends Notification
+class ResetPasswordNotification extends AccountNotification
 {
-    use Queueable;
-
     public function __construct(public readonly string $token)
     {
     }
 
-    /**
-     * @return list<string>
-     */
-    public function via(object $notifiable): array
+    public function type(): string
     {
-        return ['mail'];
+        return 'password_reset';
     }
 
     public function toMail(object $notifiable): MailMessage
     {
-        $frontendUrl = rtrim((string) config('crm.frontend_url'), '/');
-        $email = urlencode((string) $notifiable->getEmailForPasswordReset());
-        $url = "{$frontendUrl}/reset-password?token={$this->token}&email={$email}";
         $expire = (int) config('auth.passwords.users.expire', 60);
 
-        return (new MailMessage())
-            ->subject('Reset Your CRM Password')
-            ->greeting('Hello '.$notifiable->name.',')
-            ->line('We received a request to reset the password for your account.')
-            ->action('Reset Password', $url)
-            ->line("This password reset link will expire in {$expire} minutes.")
-            ->line('If you did not request a password reset, no further action is required.');
+        return $this->email(
+            'Reset your CRM password',
+            'Reset your password',
+            $notifiable->name,
+            ['We received a request to reset the password for your account.'],
+            ['Reset password', $this->frontendUrl('/reset-password', ['token' => $this->token, 'email' => $notifiable->getEmailForPasswordReset()])],
+            [
+                "This link works once and expires in {$expire} minutes.",
+                'If you did not ask for this, you can ignore this email. Your password stays the same.',
+            ],
+        );
     }
 }
