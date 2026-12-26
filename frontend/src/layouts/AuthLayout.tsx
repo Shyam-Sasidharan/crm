@@ -21,7 +21,7 @@ export function AuthLayout() {
           aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-border bg-surface text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
         >
-          {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          {resolvedTheme === 'dark' ? <Sun className="h-4 w-4 animate-icon-in" /> : <Moon className="h-4 w-4 animate-icon-in" />}
         </button>
       </header>
       <main className="flex flex-1 items-center justify-center px-4 pb-12 pt-4">

@@ -32,7 +32,7 @@ export function LeadHistoryCard({ leadId }: { leadId: number }) {
         {history.isError ? <p role="alert" className="text-danger">The history could not be loaded. <button type="button" className="underline" onClick={() => history.refetch()}>Try again</button></p>
           : history.isPending ? <p className="text-muted-foreground">Loading history...</p>
           : entries[tab].length === 0 ? <p className="text-muted-foreground">Nothing recorded yet.</p> : (
-            <ol className="max-h-96 divide-y divide-border overflow-y-auto" tabIndex={0} aria-label={`${TABS[tab]} history`}>
+            <ol key={tab} className="animate-fade-in max-h-96 divide-y divide-border overflow-y-auto" tabIndex={0} aria-label={`${TABS[tab]} history`}>
               {entries[tab].map((entry) => (
                 <li key={entry.id} className="py-2">
                   <p className="font-medium">{entry.text}</p>

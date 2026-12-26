@@ -16,6 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DialogPresence } from '@/components/ui/dialog-presence';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -172,8 +173,8 @@ function LeadDetails({ lead }: { lead: Lead }) {
         </div>
         <LeadHistoryCard leadId={lead.id} />
       </div>
-      {reasonFor && <StatusReasonDialog status={reasonFor} isSaving={action.isPending} onClose={() => setReasonFor(null)}
-        onConfirm={(extra) => run('Status changed.', () => leadsService.status(lead.id, reasonFor.id, extra), () => setReasonFor(null))} />}
+      <DialogPresence>{reasonFor && <StatusReasonDialog status={reasonFor} isSaving={action.isPending} onClose={() => setReasonFor(null)}
+        onConfirm={(extra) => run('Status changed.', () => leadsService.status(lead.id, reasonFor.id, extra), () => setReasonFor(null))} />}</DialogPresence>
       <Dialog open={archiving} onOpenChange={setArchiving}>
         <DialogContent>
           <DialogHeader><DialogTitle>Archive this lead?</DialogTitle><DialogDescription>It leaves the lead lists and dashboards. You can restore it from Archived Leads.</DialogDescription></DialogHeader>

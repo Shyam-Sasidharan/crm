@@ -12,7 +12,7 @@ export function BarList({ items, empty = 'No leads in this period.' }: { items: 
             <span className="tabular-nums">{item.total}</span>
           </div>
           <div className="mt-1 h-2" aria-hidden="true">
-            <div className="h-full min-w-[2px] rounded-r bg-primary" style={{ width: `${(item.total / max) * 100}%` }} />
+            <div className="h-full min-w-[2px] origin-left animate-grow-x rounded-r bg-primary transition-[width] duration-(--motion-slow)" style={{ width: `${(item.total / max) * 100}%` }} />
           </div>
         </li>
       ))}

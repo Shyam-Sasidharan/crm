@@ -165,9 +165,9 @@ export default function RolesPage() {
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="stagger grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {(rolesQuery.data ?? []).map((role) => (
-            <Card key={role.id} className="flex flex-col justify-between">
+            <Card key={role.id} className="flex flex-col justify-between transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-sm">
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { writeFileSync } from 'node:fs';
-import { expect, fixture as readFixture, test } from './support';
+import { expect, fixture as readFixture, motionSettled, test } from './support';
 
 test('Phase 2 key pages have no serious or critical axe violations', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
@@ -16,6 +16,7 @@ test('Phase 2 key pages have no serious or critical axe violations', async ({ pa
   for (const route of routes) {
     await page.goto(route);
     await page.waitForLoadState('networkidle');
+    await motionSettled(page);
     const results = await new AxeBuilder({ page }).analyze();
     for (const violation of results.violations.filter(item => item.impact === 'serious' || item.impact === 'critical')) serious.push({ route, id: violation.id, help: violation.help, nodes: violation.nodes.map(node => ({ target: node.target, html: node.html })) } as never);
   }

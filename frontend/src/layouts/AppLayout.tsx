@@ -2,7 +2,6 @@ import * as React from 'react';
 import {
   Building2,
   ChevronLeft,
-  ChevronRight,
   LogOut,
   Menu,
   Moon,
@@ -14,6 +13,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { toast } from 'sonner';
 import { navigationSections } from '@/config/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { usePresence } from '@/hooks/usePresence';
 import { useTheme } from '@/hooks/useTheme';
 import { Avatar } from '@/components/ui/avatar';
 import {
@@ -53,6 +53,7 @@ export function AppLayout() {
 
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const drawerMounted = usePresence(mobileOpen);
 
   React.useEffect(() => {
     // The mobile drawer is local UI state and must close whenever navigation changes.
@@ -91,7 +92,7 @@ export function AppLayout() {
       {visibleSections.map((section, idx) => (
         <div key={section.title ?? `section-${idx}`} className="space-y-1">
           {section.title && (!collapsed || isMobile) && (
-            <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="animate-fade-in whitespace-nowrap px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               {section.title}
             </p>
           )}
@@ -105,16 +106,17 @@ export function AppLayout() {
                 title={collapsed && !isMobile ? item.label : undefined}
                 className={({ isActive }) =>
                   cn(
-                    'flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-colors',
-                    collapsed && !isMobile && 'justify-center px-2',
+                    'group flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-[color,background-color,padding]',
+                    // Centres the icon in the narrow rail without making it jump while the width animates.
+                    collapsed && !isMobile && 'pl-[13.5px] pr-0',
                     isActive
                       ? 'bg-primary-soft text-primary'
                       : 'text-muted-foreground hover:bg-surface-muted hover:text-foreground',
                   )
                 }
               >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
+                <Icon className="h-4 w-4 shrink-0 transition-[scale] motion-safe:group-hover:scale-110" aria-hidden="true" />
+                {(!collapsed || isMobile) && <span className="animate-fade-in truncate">{item.label}</span>}
               </NavLink>
             );
           })}
@@ -128,7 +130,7 @@ export function AppLayout() {
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          'hidden shrink-0 flex-col border-r border-border bg-surface transition-[width] duration-200 lg:flex',
+          'hidden shrink-0 flex-col border-r border-border bg-surface transition-[width] duration-(--motion-base) lg:flex',
           collapsed ? 'w-[68px]' : 'w-64',
         )}
       >
@@ -146,7 +148,7 @@ export function AppLayout() {
               </div>
             )}
             {!collapsed && (
-              <span className="truncate text-sm font-semibold tracking-tight text-foreground">
+              <span className="animate-fade-in truncate text-sm font-semibold tracking-tight text-foreground">
                 {appName}
               </span>
             )}
@@ -161,32 +163,31 @@ export function AppLayout() {
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             className={cn(
-              'flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground',
-              collapsed && 'justify-center',
+              'flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-muted-foreground transition-[color,background-color,padding] hover:bg-surface-muted hover:text-foreground',
+              collapsed && 'pl-[17.5px] pr-0',
             )}
           >
-            {collapsed ? (
-              <ChevronRight className="h-4 w-4" />
-            ) : (
-              <>
-                <ChevronLeft className="h-4 w-4" />
-                <span>Collapse sidebar</span>
-              </>
-            )}
+            <ChevronLeft className={cn('h-4 w-4 shrink-0 transition-[rotate]', collapsed && 'rotate-180')} />
+            {!collapsed && <span className="animate-fade-in whitespace-nowrap">Collapse sidebar</span>}
           </button>
         </div>
       </aside>
 
       {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
+      {drawerMounted && (
+        <div className="fixed inset-0 z-50 flex lg:hidden" inert={!mobileOpen}>
           <button
             type="button"
             aria-label="Close navigation menu"
-            className="fixed inset-0 bg-slate-950/50"
+            className={cn('fixed inset-0 bg-slate-950/50', mobileOpen ? 'animate-fade-in' : 'animate-fade-out')}
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-border bg-surface shadow-xl">
+          <aside
+            className={cn(
+              'relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-border bg-surface shadow-xl',
+              mobileOpen ? 'animate-drawer-in' : 'animate-drawer-out',
+            )}
+          >
             <div className="flex h-16 items-center justify-between border-b border-border px-4">
               <div className="flex min-w-0 items-center gap-2.5">
                 {logoUrl ? (
@@ -206,7 +207,7 @@ export function AppLayout() {
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close navigation menu"
-                className="rounded-md p-1.5 text-muted-foreground hover:bg-surface-muted hover:text-foreground"
+                className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -224,7 +225,7 @@ export function AppLayout() {
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
-              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-surface text-foreground hover:bg-surface-muted lg:hidden"
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-surface text-foreground transition-colors hover:bg-surface-muted lg:hidden"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -245,7 +246,7 @@ export function AppLayout() {
               aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-border bg-surface text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
             >
-              {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {resolvedTheme === 'dark' ? <Sun className="h-4 w-4 animate-icon-in" /> : <Moon className="h-4 w-4 animate-icon-in" />}
             </button>
 
             <DropdownMenu>

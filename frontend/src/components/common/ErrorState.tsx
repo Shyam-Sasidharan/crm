@@ -15,7 +15,7 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-col items-center justify-center rounded-lg border border-danger/25 bg-danger-soft/60 px-6 py-10 text-center"
+      className="animate-fade-in flex flex-col items-center justify-center rounded-lg border border-danger/25 bg-danger-soft/60 px-6 py-10 text-center"
     >
       <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-danger-soft text-danger">
         <AlertTriangle className="h-5 w-5" aria-hidden="true" />
